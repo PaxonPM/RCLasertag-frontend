@@ -1,13 +1,188 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RCLasertag</title>
-    <link rel="stylesheet" href="./src/style.css" />
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="./src/App.js"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TorqueWars</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+</head>
+<body>
+
+<!-- Klit-baggrund -->
+<svg class="dunes" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 220 C 240 140, 480 300, 760 210 S 1200 120, 1440 200 L1440 400 L0 400 Z" fill="#e6c09a" opacity=".55"/>
+    <path d="M0 290 C 300 220, 560 360, 860 280 S 1260 230, 1440 290 L1440 400 L0 400 Z" fill="#d9a576" opacity=".55"/>
+    <path d="M0 350 C 260 310, 620 400, 940 345 S 1300 320, 1440 355 L1440 400 L0 400 Z" fill="#c88a58" opacity=".6"/>
+</svg>
+
+<div id="app" v-cloak>
+
+    <!-- ========== NAV ========== -->
+    <header class="topbar">
+        <div class="container nav">
+            <a class="logo" href="/">
+                <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+                    <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="none" stroke="#e0742f" stroke-width="2.5"/>
+                    <circle cx="20" cy="20" r="7" fill="none" stroke="#f3e3d1" stroke-width="2"/>
+                    <path d="M20 9v6M20 25v6M9 20h6M25 20h6" stroke="#f3e3d1" stroke-width="2"/>
+                </svg>
+                <span>TORQUE<span class="orange-text">WARS</span></span>
+            </a>
+
+            <nav class="links">
+                <a href="/" :class="{ active: page === 'landing' }">HOME</a>
+            </nav>
+
+            <a href="/register" class="btn btn-primary btn-sm">REGISTER</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <p v-if="page === 'loading'" class="muted">Indlæser...</p>
+
+        <!-- ========== LANDING (/) ========== -->
+        <section v-if="page === 'landing'" class="hero">
+            <div class="hero-text">
+                <h1 class="display">ENTER THE<br><span class="orange">BATTLE</span><br>ARENA</h1>
+                <p class="lead">
+                    Real remote-controlled monster trucks. Roof-mounted lasers.
+                    Sensor-scored hits. Pilot your truck head-to-head against other
+                    players and climb the competitive ladder.
+                </p>
+                <div class="actions">
+                    <a href="/register" class="btn btn-primary">CREATE ACCOUNT &rarr;</a>
+                </div>
+                <div class="pilots" v-if="playerCount !== null">
+                    <div class="avatars">
+                        <span v-for="p in recentPilots" :key="p.username">{{ initials(p.username) }}</span>
+                    </div>
+                    <p><b>{{ formatNumber(playerCount) }} pilots</b> registered</p>
+                </div>
+            </div>
+
+            <div class="hero-art">
+                <div class="float-card unit">
+                    <small>UNIT</small>
+                    <b>INFERNO X</b>
+                    <span class="hp"><i style="width: 86%"></i></span>
+                    <span class="muted hp-text">86% HP</span>
+                </div>
+
+                <svg class="truck" viewBox="0 0 620 440" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="laser" x1="0" x2="1">
+                            <stop offset="0" stop-color="#ff6a1a"/>
+                            <stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- skygge -->
+                    <ellipse cx="320" cy="420" rx="260" ry="16" fill="#7a4a25" opacity=".22"/>
+                    <!-- laser -->
+                    <rect x="458" y="63" width="162" height="4" rx="2" fill="url(#laser)"/>
+                    <!-- tårn -->
+                    <rect x="300" y="58" width="155" height="14" rx="5" fill="#3a2a20"/>
+                    <rect x="448" y="59" width="16" height="12" rx="3" fill="#ff6a1a"/>
+                    <rect x="265" y="52" width="70" height="40" rx="8" fill="#3a2a20"/>
+                    <ellipse cx="300" cy="47" rx="22" ry="7" fill="none" stroke="#e0742f" stroke-width="5"/>
+                    <!-- kabine -->
+                    <path d="M225 162 L262 92 L385 92 L440 162 Z" fill="#f3d9b4"/>
+                    <path d="M270 154 L290 106 L372 106 L410 154 Z" fill="#3a2a20"/>
+                    <!-- karrosseri -->
+                    <path d="M80 178 Q80 158 102 158 L530 158 Q566 160 574 192 L574 242 L80 242 Z" fill="#f3d9b4"/>
+                    <rect x="80" y="202" width="494" height="9" fill="#e0742f"/>
+                    <rect x="80" y="214" width="494" height="6" fill="#c25a1f"/>
+                    <text x="318" y="196" font-family="Sora, sans-serif" font-weight="800" font-size="34" fill="#2b1f18">07</text>
+                    <rect x="560" y="170" width="14" height="8" rx="2" fill="#fff6e6"/>
+                    <!-- chassis -->
+                    <rect x="66" y="240" width="524" height="20" rx="6" fill="#2b1f18"/>
+                    <!-- skærme + hjul -->
+                    <g v-for="cx in [170, 470]" :key="cx">
+                        <path :d="`M${cx - 102} 262 Q${cx - 96} 198 ${cx} 198 Q${cx + 96} 198 ${cx + 102} 262 Z`" fill="#3a2a20"/>
+                        <circle :cx="cx" cy="332" r="82" fill="#2b2522"/>
+                        <circle :cx="cx" cy="332" r="78" fill="none" stroke="#1d1815" stroke-width="9" stroke-dasharray="13 8"/>
+                        <circle :cx="cx" cy="332" r="46" fill="#4a3f38" stroke="#e0742f" stroke-width="5"/>
+                        <path :d="`M${cx} 296 L${cx} 368 M${cx - 36} 332 L${cx + 36} 332`" stroke="#6b5c52" stroke-width="7"/>
+                        <circle :cx="cx" cy="332" r="11" fill="#d8c3a8"/>
+                    </g>
+                </svg>
+
+                <div class="float-card hit">
+                    <small><i class="dot"></i> HITS REGISTERED</small>
+                    <b>{{ formatNumber(totalHits) }}</b>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== REGISTRERING (/register) ========== -->
+        <section v-if="page === 'register'" class="narrow">
+            <p class="eyebrow">JOIN THE ARENA</p>
+            <h1 class="display small">CREATE <span class="orange">PILOT</span></h1>
+
+            <form @submit.prevent="register" class="form-card">
+                <label>Brugernavn</label>
+                <input v-model.trim="form.username" />
+                <small class="muted">Din profil bliver: {{ origin }}/{{ form.username || 'brugernavn' }}</small>
+                <span class="error" v-if="errors.username">{{ errors.username }}</span>
+
+                <label>Email</label>
+                <input v-model.trim="form.email" type="email" />
+                <span class="error" v-if="errors.email">{{ errors.email }}</span>
+
+                <label>Vælg truck</label>
+                <select v-model="form.truckName">
+                    <option value="">-- Vælg --</option>
+                    <option v-for="truck in trucks" :key="truck" :value="truck">{{ truck }}</option>
+                </select>
+                <span class="error" v-if="errors.truckname">{{ errors.truckname }}</span>
+
+                <button type="submit" class="btn btn-primary" :disabled="saving">OPRET SPILLER &rarr;</button>
+                <p v-if="error" class="error">{{ error }}</p>
+            </form>
+        </section>
+
+        <!-- ========== PROFIL (/brugernavn) ========== -->
+        <section v-if="page === 'profile'" class="narrow">
+            <p class="eyebrow">PILOT PROFILE</p>
+            <h1 class="display small">{{ player.username }}</h1>
+            <p class="muted">Profil-URL: <a :href="'/' + player.username">{{ origin }}/{{ player.username }}</a></p>
+
+            <div class="form-card">
+                <h3>Truck</h3>
+                <p>{{ player.truckName }}</p>
+                <p><b>Medlem siden:</b> {{ formatDate(player.createdAt) }}</p>
+            </div>
+
+            <div class="form-card">
+                <h3>Statistik</h3>
+                <div class="stats">
+                    <div class="stat"><b>{{ formatNumber(player.score) }}</b>Score</div>
+                    <div class="stat"><b>{{ player.matchesPlayed }}</b>Kampe</div>
+                    <div class="stat"><b>{{ Math.round(player.winRate) }}%</b>Win rate</div>
+                    <div class="stat"><b>{{ player.wins }} / {{ player.losses }}</b>Sejre / nederlag</div>
+                    <div class="stat"><b>{{ formatNumber(player.hitsLanded) }}</b>Hits</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== IKKE FUNDET ========== -->
+        <section v-if="page === 'notFound'" class="narrow">
+            <h1 class="display small">Spilleren "{{ requestedName }}" findes ikke</h1>
+            <a class="btn btn-primary" href="/register">Opret en spiller</a>
+        </section>
+
+        <!-- ========== FEJL ========== -->
+        <section v-if="page === 'error'" class="narrow">
+            <h2>Noget gik galt</h2>
+            <p class="error">{{ error }}</p>
+        </section>
+    </main>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
 </html>
