@@ -9,7 +9,7 @@
 }
 
 * { box-sizing: border-box; }
-[v-cloak] { display: none; }
+
 
 body {
     margin: 0;

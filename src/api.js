@@ -1,0 +1,37 @@
+import { config } from './config.js';
+
+// Fejl fra API'en. status = 0 betyder at API'en ikke kunne nås.
+export class ApiError extends Error {
+  constructor(status, data) {
+    super(`API-fejl (${status})`);
+    this.status = status;
+    this.data = data;
+  }
+}
+
+async function request(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(`${config.apiBaseUrl}${path}`, options);
+  } catch {
+    throw new ApiError(0, null);
+  }
+
+  const contentType = response.headers.get('content-type') ?? '';
+  const data = contentType.includes('json') ? await response.json() : await response.text();
+
+  if (!response.ok) throw new ApiError(response.status, data);
+  return data;
+}
+
+export const api = {
+  getPlayers: () => request('/players'),
+  getPlayer: (username) => request(`/players/${encodeURIComponent(username)}`),
+  getTrucks: () => request('/trucks'),
+  registerPlayer: (player) =>
+    request('/players', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(player),
+    }),
+};
