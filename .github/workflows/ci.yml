@@ -18,8 +18,9 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Serve frontend
+        # spa-server.py sender ukendte stier (fx /magictouch) til index.html
         run: |
-          python3 -m http.server 8080 &
+          python3 tools/spa-server.py 8080 &
           for i in $(seq 1 10); do
             curl -sf http://localhost:8080/index.html > /dev/null && break
             sleep 1
