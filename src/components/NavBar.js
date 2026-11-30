@@ -14,6 +14,7 @@ export const NavBar = {
 
         <nav class="links">
           <a href="/" :class="{ active: page === 'landing' }">HOME</a>
+          <a href="/match" :class="{ active: page === 'matchCreate' || page === 'matchLive' }" data-testid="nav-match">KAMP</a>
         </nav>
 
         <a href="/register" class="btn btn-primary btn-sm" data-testid="nav-register">REGISTER</a>

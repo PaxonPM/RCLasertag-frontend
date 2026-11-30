@@ -31,6 +31,7 @@ export const ProfilePage = {
         <p class="eyebrow">PILOT PROFILE</p>
         <h1 class="display small" data-testid="profile-username">{{ player.username }}</h1>
         <p class="muted">Profil-URL: <a :href="'/' + player.username">{{ origin }}/{{ player.username }}</a></p>
+        <a class="btn btn-primary btn-sm" :href="'/match?from=' + encodeURIComponent(player.username)" data-testid="profile-challenge">UDFORDR EN SPILLER &rarr;</a>
 
         <div class="form-card">
           <h3>Truck</h3>

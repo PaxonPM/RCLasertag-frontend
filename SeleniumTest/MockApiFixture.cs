@@ -22,6 +22,7 @@ namespace SeleniumTest
             new("frederik", "Inferno X", 14, 6, 212),
             new("dustqueen", "Dust Devil", 8, 9, 131)
         ];
+        private readonly List<MockMatch> _matches = [];
 
         /// <summary>Fx http://localhost:51234/api</summary>
         public string BaseUrl { get; }
@@ -103,6 +104,18 @@ namespace SeleniumTest
                 {
                     HandleRegister(request, response);
                 }
+                else if (method == "POST" && path == "/api/matches")
+                {
+                    HandleCreateMatch(request, response);
+                }
+                else if (method == "GET" && path.StartsWith("/api/matches/") && int.TryParse(path["/api/matches/".Length..], out var matchId))
+                {
+                    MockMatch? match;
+                    lock (_lock) match = _matches.FirstOrDefault(m => m.Id == matchId);
+
+                    if (match == null) response.StatusCode = 404;
+                    else lock (_lock) WriteJson(response, 200, match.ToDto());
+                }
                 else
                 {
                     response.StatusCode = 404;
@@ -148,6 +161,55 @@ namespace SeleniumTest
             WriteJson(response, 201, player.ToProfile());
         }
 
+        private void HandleCreateMatch(HttpListenerRequest request, HttpListenerResponse response)
+        {
+            using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
+            var body = JsonSerializer.Deserialize<CreateMatchRequest>(reader.ReadToEnd(), JsonOptions);
+
+            lock (_lock)
+            {
+                var inviter = FindPlayer(body?.InviterUsername?.Trim() ?? "");
+                if (inviter == null)
+                {
+                    WriteText(response, 404, $"Spilleren \"{body?.InviterUsername?.Trim()}\" findes ikke");
+                    return;
+                }
+
+                var opponent = FindPlayer(body?.OpponentUsername?.Trim() ?? "");
+                if (opponent == null)
+                {
+                    WriteText(response, 404, $"Spilleren \"{body?.OpponentUsername?.Trim()}\" findes ikke");
+                    return;
+                }
+
+                if (inviter == opponent)
+                {
+                    WriteText(response, 400, "Du kan ikke spille mod dig selv");
+                    return;
+                }
+
+                var match = new MockMatch(_matches.Count + 1, inviter, opponent);
+                _matches.Add(match);
+                WriteJson(response, 201, match.ToDto());
+            }
+        }
+
+        /// <summary>
+        /// Simulerer at Pi 1 har sendt en ny tilstand for den nyeste kamp.
+        /// Status: Waiting / Countdown / Playing / Finished.
+        /// </summary>
+        public void SimulatePiState(string status, int hp1, int hp2, string? winner = null)
+        {
+            lock (_lock)
+            {
+                var match = _matches.Last();
+                match.Status = status;
+                match.Hp1 = hp1;
+                match.Hp2 = hp2;
+                match.Winner = winner;
+            }
+        }
+
         private MockPlayer? FindPlayer(string username) =>
             _players.FirstOrDefault(p => p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
 
@@ -174,6 +236,28 @@ namespace SeleniumTest
         }
 
         private record RegisterRequest(string Username, string Email, string TruckName);
+
+        private record CreateMatchRequest(string? InviterUsername, string? OpponentUsername);
+
+        private class MockMatch(int id, MockPlayer player1, MockPlayer player2)
+        {
+            public int Id { get; } = id;
+            public string Status { get; set; } = "Waiting";
+            public int Hp1 { get; set; } = 10;
+            public int Hp2 { get; set; } = 10;
+            public string? Winner { get; set; }
+
+            public object ToDto() => new
+            {
+                Id,
+                Status,
+                MaxHp = 10,
+                Player1 = new { player1.Username, player1.TruckName, Hp = Hp1 },
+                Player2 = new { player2.Username, player2.TruckName, Hp = Hp2 },
+                Winner,
+                CreatedAt = new DateTime(2026, 11, 30)
+            };
+        }
 
         private record MockPlayer(string Username, string TruckName, int Wins, int Losses, int HitsLanded)
         {

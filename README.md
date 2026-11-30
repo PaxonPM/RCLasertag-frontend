@@ -7,6 +7,8 @@ Vue 3 (ES-moduler via CDN) frontend til TorqueWars. Henter data fra RCLasertag-a
 |---|---|
 | `/` | Landing page |
 | `/register` | Opret spiller |
+| `/match` | Opret kamp: dit brugernavn + modstanderens (`/match?from=navn` udfylder dit) |
+| `/match/{id}` | Live kamp: inviterende spiller til venstre, inviteret til højre, HP opdateres hvert 0,5 sek. |
 | `/{brugernavn}` | Spillerprofil, fx `/magictouch` |
 
 ## Struktur
@@ -19,7 +21,7 @@ src/
   router.js           URL -> side
   utils.js            Formatering
   components/         NavBar, TruckIllustration
-  pages/              LandingPage, RegisterPage, ProfilePage
+  pages/              LandingPage, RegisterPage, ProfilePage, MatchCreatePage, MatchPage
 tools/spa-server.py   Webserver med fallback til index.html
 SeleniumTest/         xUnit + Selenium end-to-end tests
 ```

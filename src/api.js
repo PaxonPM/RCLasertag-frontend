@@ -34,4 +34,11 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(player),
     }),
+  createMatch: (inviterUsername, opponentUsername) =>
+    request('/matches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inviterUsername, opponentUsername }),
+    }),
+  getMatch: (id) => request(`/matches/${id}`),
 };
