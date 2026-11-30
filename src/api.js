@@ -34,4 +34,16 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(player),
     }),
+  // Svarer { token, username, email }, eller 401 ved forkert brugernavn/adgangskode
+  login: (username, password) =>
+    request('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    }),
+  logout: (token) =>
+    request('/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
 };

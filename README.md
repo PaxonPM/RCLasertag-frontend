@@ -7,6 +7,7 @@ Vue 3 (ES-moduler via CDN) frontend til TorqueWars. Henter data fra RCLasertag-a
 |---|---|
 | `/` | Landing page |
 | `/register` | Opret spiller |
+| `/login` | Log ind (seed-spillere i API'en har adgangskoden `torque123`) |
 | `/{brugernavn}` | Spillerprofil, fx `/magictouch` |
 
 ## Struktur
@@ -16,10 +17,11 @@ src/
   App.js              Vue-appen, vælger side ud fra URL'en
   config.js           App-navn + API-adresse
   api.js              Alle kald til API'en
+  auth.js             Den indloggede spiller (token i localStorage)
   router.js           URL -> side
   utils.js            Formatering
-  components/         NavBar, TruckIllustration
-  pages/              LandingPage, RegisterPage, ProfilePage
+  components/         NavBar (inkl. log ind/ud), TruckIllustration
+  pages/              LandingPage, RegisterPage, LoginPage, ProfilePage
 tools/spa-server.py   Webserver med fallback til index.html
 SeleniumTest/         xUnit + Selenium end-to-end tests
 ```
