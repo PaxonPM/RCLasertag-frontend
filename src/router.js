@@ -2,6 +2,7 @@
 //   /           -> landing page
 //   /register   -> registrering
 //   /login      -> log ind
+//   /leaderboard -> leaderboard
 //   /{navn}     -> spillerprofil
 export function getRoute() {
   const path = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ''));
@@ -14,6 +15,8 @@ export function getRoute() {
       return { page: 'register' };
     case 'login':
       return { page: 'login' };
+    case 'leaderboard':
+      return { page: 'leaderboard' };
     default:
       return { page: 'profile', username: path };
   }

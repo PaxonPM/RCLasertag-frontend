@@ -6,9 +6,10 @@ import { LandingPage } from './pages/LandingPage.js';
 import { RegisterPage } from './pages/RegisterPage.js';
 import { ProfilePage } from './pages/ProfilePage.js';
 import { LoginPage } from './pages/LoginPage.js';
+import { LeaderboardPage } from './pages/LeaderboardPage.js';
 
 createApp({
-  components: { NavBar, LandingPage, RegisterPage, ProfilePage, LoginPage },
+  components: { NavBar, LandingPage, RegisterPage, ProfilePage, LoginPage, LeaderboardPage },
 
   data() {
     return {
@@ -27,6 +28,7 @@ createApp({
       <LandingPage v-if="route.page === 'landing'" />
       <RegisterPage v-else-if="route.page === 'register'" />
       <LoginPage v-else-if="route.page === 'login'" />
+      <LeaderboardPage v-else-if="route.page === 'leaderboard'" />
       <ProfilePage v-else :username="route.username" />
     </main>
   `,

@@ -22,8 +22,8 @@ namespace SeleniumTest
         private readonly object _lock = new();
         private readonly List<MockPlayer> _players =
         [
-            new("frederik", "frederik@torquewars.dk", SeedPassword, "Inferno X", 14, 6, 212),
-            new("dustqueen", "dustqueen@torquewars.dk", SeedPassword, "Dust Devil", 8, 9, 131)
+            new("dustqueen", "dustqueen@torquewars.dk", SeedPassword, "Dust Devil", 8, 9, 131),
+            new("frederik", "frederik@torquewars.dk", SeedPassword, "Inferno X", 14, 6, 212)
         ];
 
         /// <summary>Fx http://localhost:51234/api</summary>
@@ -88,6 +88,17 @@ namespace SeleniumTest
                 else if (method == "GET" && path == "/api/trucks")
                 {
                     WriteJson(response, 200, Trucks);
+                }
+                else if (method == "GET" && path == "/api/leaderboard")
+                {
+                    lock (_lock)
+                    {
+                        var leaderboard = _players.OrderByDescending(p => p.Wins)
+                            .ThenBy(p => p.Losses)
+                            .Select(p => p.ToProfile())
+                            .ToList();
+                        WriteJson(response, 200, leaderboard);
+                    }
                 }
                 else if (method == "GET" && path == "/api/players")
                 {
