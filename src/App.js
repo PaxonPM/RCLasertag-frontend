@@ -5,9 +5,10 @@ import { NavBar } from './components/NavBar.js';
 import { LandingPage } from './pages/LandingPage.js';
 import { RegisterPage } from './pages/RegisterPage.js';
 import { ProfilePage } from './pages/ProfilePage.js';
+import { LoginPage } from './pages/LoginPage.js';
 
 createApp({
-  components: { NavBar, LandingPage, RegisterPage, ProfilePage },
+  components: { NavBar, LandingPage, RegisterPage, ProfilePage, LoginPage },
 
   data() {
     return {
@@ -21,10 +22,11 @@ createApp({
   },
 
   template: `
-    <NavBar :page="route.page" />
+    <NavBar :page="route.page" :username="route.username" />
     <main class="container">
       <LandingPage v-if="route.page === 'landing'" />
       <RegisterPage v-else-if="route.page === 'register'" />
+      <LoginPage v-else-if="route.page === 'login'" />
       <ProfilePage v-else :username="route.username" />
     </main>
   `,

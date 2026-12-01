@@ -1,5 +1,32 @@
+import { api } from '../api.js';
+import { getSession, clearSession, isMe } from '../auth.js';
+
 export const NavBar = {
-  props: { page: String },
+  props: { page: String, username: String },
+
+  data() {
+    return { session: getSession() };
+  },
+
+  computed: {
+    onOwnProfile() {
+      return this.page === 'profile' && isMe(this.username);
+    },
+  },
+
+  methods: {
+    async logout() {
+      const { token } = this.session;
+      clearSession();
+      try {
+        await api.logout(token);
+      } catch {
+        // Lokalt er man logget ud uanset hvad API'en svarer
+      }
+      window.location.href = '/';
+    },
+  },
+
   template: `
     <header class="topbar">
       <div class="container nav">
@@ -14,9 +41,16 @@ export const NavBar = {
 
         <nav class="links">
           <a href="/" :class="{ active: page === 'landing' }">HOME</a>
+          <a v-if="session" :href="'/' + session.username" :class="{ active: onOwnProfile }" data-testid="nav-profile">MIN PROFIL</a>
         </nav>
 
-        <a href="/register" class="btn btn-primary btn-sm" data-testid="nav-register">REGISTER</a>
+        <div class="nav-actions" v-if="session">
+          <button type="button" class="btn btn-outline-light btn-sm" @click="logout" data-testid="nav-logout">LOG UD</button>
+        </div>
+        <div class="nav-actions" v-else>
+          <a href="/login" class="btn btn-outline-light btn-sm" data-testid="nav-login">LOG IND</a>
+          <a href="/register" class="btn btn-primary btn-sm" data-testid="nav-register">REGISTER</a>
+        </div>
       </div>
     </header>
   `,

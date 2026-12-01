@@ -16,6 +16,7 @@ namespace SeleniumTest
 
             ByTestId("input-username").SendKeys(username);
             ByTestId("input-email").SendKeys(email);
+            ByTestId("input-password").SendKeys("hemmelig1");
             // Vent på at trucks er hentet fra API'en, og vælg en
             Driver.FindElement(By.CssSelector($"[data-testid='select-truck'] option[value='{truck}']")).Click();
         }
@@ -44,6 +45,9 @@ namespace SeleniumTest
             Assert.Equal(username, ByTestId("profile-username").Text);
             Assert.EndsWith("/" + username, Driver.Url);
             Assert.Equal("Iron Hammer", ByTestId("profile-truck").Text);
+
+            // Ny spiller er logget ind med det samme
+            Assert.NotNull(ByTestId("nav-logout"));
         }
 
         [Fact]
