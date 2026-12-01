@@ -1,10 +1,11 @@
 import { api } from '../api.js';
+import { setSession } from '../auth.js';
 
 export const RegisterPage = {
   data() {
     return {
       trucks: [],
-      form: { username: '', email: '', truckName: '' },
+      form: { username: '', email: '', password: '', truckName: '' },
       saving: false,
       errors: {}, // fejl pr. felt
       error: '',  // generel fejl
@@ -28,6 +29,13 @@ export const RegisterPage = {
 
       try {
         const player = await api.registerPlayer(this.form);
+
+        // Log den nye spiller ind med det samme. Fejler det, er kontoen stadig
+        // oprettet - så kan spilleren bare logge ind manuelt bagefter.
+        try {
+          setSession(await api.login(this.form.username, this.form.password));
+        } catch { /* ignoreres */ }
+
         // Videre til den nye profil, fx /Magictouch
         window.location.href = '/' + encodeURIComponent(player.username);
       } catch (e) {
@@ -46,7 +54,7 @@ export const RegisterPage = {
       }
       // 400 fra [ApiController]-validering: { errors: { Username: ["..."] } }
       else if (data?.errors) {
-        const fields = ['username', 'email', 'truckname'];
+        const fields = ['username', 'email', 'password', 'truckname'];
         for (const [key, messages] of Object.entries(data.errors)) {
           const field = key.toLowerCase().replace(/^\$\.?/, '');
           if (fields.includes(field)) this.errors[field] = messages[0];
@@ -77,6 +85,11 @@ export const RegisterPage = {
         <input id="email" v-model.trim="form.email" type="email" data-testid="input-email" />
         <span class="error" v-if="errors.email" data-testid="error-email">{{ errors.email }}</span>
 
+        <label for="password">Adgangskode</label>
+        <input id="password" v-model="form.password" type="password" autocomplete="new-password" data-testid="input-password" />
+        <small class="muted">Mindst 6 tegn</small>
+        <span class="error" v-if="errors.password" data-testid="error-password">{{ errors.password }}</span>
+
         <label for="truck">Vælg truck</label>
         <select id="truck" v-model="form.truckName" data-testid="select-truck">
           <option value="">-- Vælg --</option>
@@ -87,6 +100,8 @@ export const RegisterPage = {
         <button type="submit" class="btn btn-primary" :disabled="saving" data-testid="submit-register">OPRET SPILLER &rarr;</button>
         <p v-if="error" class="error" data-testid="form-error">{{ error }}</p>
       </form>
+
+      <p class="muted">Har du allerede en konto? <a href="/login">Log ind</a></p>
     </section>
   `,
 };

@@ -1,6 +1,7 @@
 // Simpel "router" baseret på URL'en:
 //   /           -> landing page
 //   /register   -> registrering
+//   /login      -> log ind
 //   /{navn}     -> spillerprofil
 export function getRoute() {
   const path = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ''));
@@ -11,6 +12,8 @@ export function getRoute() {
       return { page: 'landing' };
     case 'register':
       return { page: 'register' };
+    case 'login':
+      return { page: 'login' };
     default:
       return { page: 'profile', username: path };
   }

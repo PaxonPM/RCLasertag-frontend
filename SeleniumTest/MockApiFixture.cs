@@ -13,14 +13,17 @@ namespace SeleniumTest
     {
         public static readonly string[] Trucks = ["Inferno X", "Dust Devil", "Iron Hammer", "Sand Viper"];
 
+        // Samme som seed-spillerne i den rigtige API
+        public const string SeedPassword = "torque123";
+
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
         private readonly HttpListener _listener = new();
         private readonly object _lock = new();
         private readonly List<MockPlayer> _players =
         [
-            new("frederik", "Inferno X", 14, 6, 212),
-            new("dustqueen", "Dust Devil", 8, 9, 131)
+            new("frederik", "frederik@torquewars.dk", SeedPassword, "Inferno X", 14, 6, 212),
+            new("dustqueen", "dustqueen@torquewars.dk", SeedPassword, "Dust Devil", 8, 9, 131)
         ];
 
         /// <summary>Fx http://localhost:51234/api</summary>
@@ -70,7 +73,7 @@ namespace SeleniumTest
 
             // CORS - frontenden kører på en anden port
             response.AddHeader("Access-Control-Allow-Origin", "*");
-            response.AddHeader("Access-Control-Allow-Headers", "Content-Type");
+            response.AddHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
             response.AddHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
 
             try
@@ -103,6 +106,14 @@ namespace SeleniumTest
                 {
                     HandleRegister(request, response);
                 }
+                else if (method == "POST" && path == "/api/auth/login")
+                {
+                    HandleLogin(request, response);
+                }
+                else if (method == "POST" && path == "/api/auth/logout")
+                {
+                    response.StatusCode = 204;
+                }
                 else
                 {
                     response.StatusCode = 404;
@@ -132,6 +143,18 @@ namespace SeleniumTest
                 return;
             }
 
+            if (body.Password == null || body.Password.Length < 6)
+            {
+                WriteJson(response, 400, new
+                {
+                    errors = new Dictionary<string, string[]>
+                    {
+                        ["Password"] = ["Adgangskoden skal være mindst 6 tegn"]
+                    }
+                });
+                return;
+            }
+
             MockPlayer player;
             lock (_lock)
             {
@@ -141,11 +164,33 @@ namespace SeleniumTest
                     return;
                 }
 
-                player = new MockPlayer(body.Username, body.TruckName, 0, 0, 0);
+                player = new MockPlayer(body.Username, body.Email, body.Password, body.TruckName, 0, 0, 0);
                 _players.Add(player);
             }
 
             WriteJson(response, 201, player.ToProfile());
+        }
+
+        private void HandleLogin(HttpListenerRequest request, HttpListenerResponse response)
+        {
+            using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
+            var body = JsonSerializer.Deserialize<LoginRequest>(reader.ReadToEnd(), JsonOptions);
+
+            MockPlayer? player;
+            lock (_lock) player = body == null ? null : FindPlayer(body.Username);
+
+            if (player == null || player.Password != body!.Password)
+            {
+                WriteText(response, 401, "Forkert brugernavn eller adgangskode");
+                return;
+            }
+
+            WriteJson(response, 200, new
+            {
+                Token = Guid.NewGuid().ToString("N"),
+                player.Username,
+                player.Email
+            });
         }
 
         private MockPlayer? FindPlayer(string username) =>
@@ -173,9 +218,11 @@ namespace SeleniumTest
             _listener.Close();
         }
 
-        private record RegisterRequest(string Username, string Email, string TruckName);
+        private record RegisterRequest(string Username, string Email, string? Password, string TruckName);
 
-        private record MockPlayer(string Username, string TruckName, int Wins, int Losses, int HitsLanded)
+        private record LoginRequest(string Username, string Password);
+
+        private record MockPlayer(string Username, string Email, string Password, string TruckName, int Wins, int Losses, int HitsLanded)
         {
             public object ToProfile()
             {
