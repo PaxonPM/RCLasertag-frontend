@@ -41,6 +41,8 @@ export const NavBar = {
 
         <nav class="links">
           <a href="/" :class="{ active: page === 'landing' }">HOME</a>
+          <a href="/leaderboard" :class="{ active: page === 'leaderboard' }"
+             :aria-current="page === 'leaderboard' ? 'page' : null" data-testid="nav-leaderboard">LEADERBOARD</a>
           <a v-if="session" :href="'/' + session.username" :class="{ active: onOwnProfile }" data-testid="nav-profile">MIN PROFIL</a>
         </nav>
 
