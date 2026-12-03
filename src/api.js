@@ -25,6 +25,7 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  getLeaderboard: () => request('/leaderboard'),
   getPlayers: () => request('/players'),
   getPlayer: (username) => request(`/players/${encodeURIComponent(username)}`),
   getTrucks: () => request('/trucks'),

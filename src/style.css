@@ -128,6 +128,19 @@ form .btn { margin-top: 24px; }
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .stat b { display: block; font-size: 1.5rem; }
 
+/* ---------- Leaderboard ---------- */
+.leaderboard-table { width: 100%; border-collapse: collapse; }
+.leaderboard-table th, .leaderboard-table td { padding: 12px 8px; text-align: left; }
+.leaderboard-table tbody tr + tr { border-top: 1px solid #d9c3aa; }
+.leaderboard-table thead { border-bottom: 1px solid #d9c3aa; }
+.leaderboard-table tbody a { color: var(--dark); overflow-wrap: anywhere; }
+.leaderboard-table tr > :last-child { text-align: right; white-space: nowrap; }
+
+@media (max-width: 720px) {
+    .nav { flex-wrap: wrap; height: auto; gap: 12px; padding-block: 12px; }
+    .links { order: 1; width: 100%; flex-wrap: wrap; }
+}
+
 /* ---------- Mobil ---------- */
 @media (max-width: 860px) {
     .hero { grid-template-columns: 1fr; }
