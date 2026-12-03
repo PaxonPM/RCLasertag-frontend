@@ -3,7 +3,6 @@
 //   /register   -> registrering
 //   /login      -> log ind
 //   /leaderboard -> leaderboard
-//   /statistics.html?username={navn} -> spillerstatistik
 //   /{navn}     -> spillerprofil
 export function getRoute() {
   const path = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ''));
@@ -18,11 +17,6 @@ export function getRoute() {
       return { page: 'login' };
     case 'leaderboard':
       return { page: 'leaderboard' };
-    case 'statistics.html':
-      return {
-        page: 'statistics',
-        username: new URLSearchParams(window.location.search).get('username') ?? '',
-      };
     default:
       return { page: 'profile', username: path };
   }
