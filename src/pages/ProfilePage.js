@@ -1,8 +1,10 @@
 import { api } from '../api.js';
 import { getSession, isMe } from '../auth.js';
-import { formatNumber, formatDate } from '../utils.js';
+import { formatDate } from '../utils.js';
+import { PlayerStats } from '../components/PlayerStats.js';
 
 export const ProfilePage = {
+  components: { PlayerStats },
   props: { username: { type: String, required: true } },
 
   data() {
@@ -30,7 +32,7 @@ export const ProfilePage = {
     }
   },
 
-  methods: { formatNumber, formatDate },
+  methods: { formatDate },
 
   template: `
     <section class="narrow">
@@ -55,13 +57,8 @@ export const ProfilePage = {
 
         <div class="form-card">
           <h3>Statistik</h3>
-          <div class="stats">
-            <div class="stat"><b data-testid="profile-score">{{ formatNumber(player.score) }}</b>Score</div>
-            <div class="stat"><b>{{ player.matchesPlayed }}</b>Kampe</div>
-            <div class="stat"><b>{{ Math.round(player.winRate) }}%</b>Win rate</div>
-            <div class="stat"><b>{{ player.wins }} / {{ player.losses }}</b>Sejre / nederlag</div>
-            <div class="stat"><b>{{ formatNumber(player.hitsLanded) }}</b>Hits</div>
-          </div>
+          <PlayerStats :stats="player" />
+          <p><a :href="'/statistics.html?username=' + encodeURIComponent(player.username)">Se detaljeret statistik</a></p>
         </div>
       </template>
 
