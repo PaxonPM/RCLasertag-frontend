@@ -13,6 +13,14 @@ namespace SeleniumTest
     {
         public static readonly string[] Trucks = ["Inferno X", "Dust Devil", "Iron Hammer", "Sand Viper"];
 
+        // Erstatter API Ninjas i testene (US14)
+        public static readonly string[] Jokes =
+        [
+            "Why did the monster truck go to therapy? It had too many issues with traction.",
+            "My RC truck and I have a lot in common. We both run out of battery around 3 PM.",
+            "What do you call a laser that never misses? A pilot with good aim."
+        ];
+
         // Samme som seed-spillerne i den rigtige API
         public const string SeedPassword = "torque123";
 
@@ -88,6 +96,10 @@ namespace SeleniumTest
                 else if (method == "GET" && path == "/api/trucks")
                 {
                     WriteJson(response, 200, Trucks);
+                }
+                else if (method == "GET" && path == "/api/jokes")
+                {
+                    WriteJson(response, 200, new { Joke = Jokes[Random.Shared.Next(Jokes.Length)] });
                 }
                 else if (method == "GET" && path == "/api/players")
                 {
