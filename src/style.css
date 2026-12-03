@@ -108,6 +108,16 @@ main.container { padding-top: 56px; padding-bottom: 80px; }
 .hp-text { font-size: .7rem; font-weight: 600; }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
 
+/* US14: tilfældig joke på forsiden */
+.joke-card {
+    margin-top: 28px; max-width: 560px;
+    background: var(--card); backdrop-filter: blur(6px);
+    padding: 14px 20px; border-radius: 10px; border-left: 4px solid var(--orange);
+    box-shadow: 0 10px 25px rgba(90, 50, 20, .12);
+}
+.joke-card small { font-size: .7rem; letter-spacing: .2em; color: var(--muted); }
+.joke-card p { margin: 6px 0 0; line-height: 1.6; }
+
 /* ---------- Formular / kort ---------- */
 .form-card { background: var(--card); padding: 28px; border-radius: 14px; margin-top: 20px; box-shadow: 0 10px 30px rgba(90, 50, 20, .1); }
 .form-card h3 { margin-top: 0; }
