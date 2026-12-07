@@ -29,6 +29,8 @@ export const api = {
   getPlayers: () => request('/players'),
   getPlayer: (username) => request(`/players/${encodeURIComponent(username)}`),
   getTrucks: () => request('/trucks'),
+    // De 8 ikoner man kan vælge imellem, fx ["flame", "bolt", ...]
+  getAvatars: () => request('/avatars'),
   registerPlayer: (player) =>
     request('/players', {
       method: 'POST',
@@ -41,6 +43,13 @@ export const api = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
+    }),
+      // Skifter eget ikon. Svarer den opdaterede profil, 401 uden login, 403 på andres profil
+  setAvatar: (username, token, avatar) =>
+    request(`/players/${encodeURIComponent(username)}/avatar`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ avatar }),
     }),
   logout: (token) =>
     request('/auth/logout', {

@@ -40,8 +40,8 @@ namespace SeleniumTest
             ByTestId("avatar-option-flame"); // vent på at ikonerne er hentet fra API'en
 
             Assert.Equal(8, AvatarOptions().Count);
-            Assert.NotNull(ByTestId("avatar-option-flame"));
-            Assert.NotNull(ByTestId("avatar-option-bolt"));
+            foreach (var avatar in MockApiFixture.Avatars)
+                Assert.NotNull(ByTestId($"avatar-option-{avatar}"));
         }
 
         [Fact]

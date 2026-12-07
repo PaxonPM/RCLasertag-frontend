@@ -137,3 +137,39 @@ form .btn { margin-top: 24px; }
     .links { gap: 18px; }
 }
 .muted a { color: var(--orange-dark); }
+
+
+/* ---------- Profilikoner ---------- */
+.avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(43, 31, 24, .12); }
+.avatar svg { width: 62%; height: 62%; }
+.avatar-sm { width: 30px; height: 30px; }
+.avatar-md { width: 56px; height: 56px; }
+.avatar-lg { width: 84px; height: 84px; }
+.avatar-xl { width: 120px; height: 120px; }
+
+/* Vælg ikon: gitter af runde ikoner, det valgte får en orange ring (som profilvalget på Netflix) */
+.avatar-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 10px; margin-top: 10px; }
+.avatar-option { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 2px; margin: 0; background: transparent; border: 0; border-radius: 12px; font: inherit; color: var(--muted); cursor: pointer; }
+.avatar-option .avatar { transition: transform .12s ease, box-shadow .12s ease; }
+.avatar-option:hover .avatar, .avatar-option:focus-visible .avatar { transform: scale(1.08); }
+.avatar-option:focus-visible { outline: 3px solid var(--dark); outline-offset: 2px; }
+.avatar-option.selected { color: var(--dark); font-weight: 700; }
+.avatar-option.selected .avatar { box-shadow: 0 0 0 4px var(--sand), 0 0 0 7px var(--orange); transform: scale(1.04); }
+.avatar-option:disabled { opacity: .6; cursor: default; }
+.avatar-option-label { font-size: .8rem; }
+
+.field-title { font-weight: 600; margin: 16px 0 0; }
+
+/* Profil-overskrift med ikon */
+.profile-head { display: flex; align-items: center; gap: 22px; margin-bottom: 8px; }
+.profile-head .display { margin: 0; }
+.profile-head-text { min-width: 0; overflow-wrap: anywhere; }
+.btn-link { background: none; border: 0; padding: 0; margin: 0 !important; font: inherit; font-weight: 700; color: var(--orange-dark); text-decoration: underline; cursor: pointer; }
+
+/* Navn + lille ikon i leaderboardet */
+.player-cell { display: flex; align-items: center; gap: 12px; }
+
+@media (max-width: 480px) {
+    .avatar-picker { grid-template-columns: repeat(2, 1fr); }
+    .profile-head { gap: 14px; }
+}

@@ -1,6 +1,9 @@
 import { api } from '../api.js';
+import { Avatar } from '../components/Avatar.js';
 
 export const LeaderboardPage = {
+  components: { Avatar },
+
   data() {
     return {
       state: 'loading',
@@ -42,7 +45,12 @@ export const LeaderboardPage = {
           <tbody>
             <tr v-for="(player, index) in players" :key="player.username" data-testid="leaderboard-row">
               <td>{{ index + 1 }}</td>
-              <th scope="row"><a :href="profileUrl(player.username)">{{ player.username }}</a></th>
+                            <th scope="row">
+                <div class="player-cell">
+                  <Avatar :id="player.avatar" size="sm" />
+                  <a :href="profileUrl(player.username)">{{ player.username }}</a>
+                </div>
+              </th>
               <td>{{ player.wins }} / {{ player.losses }}</td>
             </tr>
             <tr v-if="players.length === 0">

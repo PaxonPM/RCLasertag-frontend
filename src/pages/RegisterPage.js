@@ -1,11 +1,15 @@
 import { api } from '../api.js';
 import { setSession } from '../auth.js';
+import { AvatarPicker } from '../components/AvatarPicker.js';
 
 export const RegisterPage = {
+  components: { AvatarPicker },
+
   data() {
     return {
       trucks: [],
-      form: { username: '', email: '', password: '', truckName: '' },
+      avatars: [],
+      form: { username: '', email: '', password: '', truckName: '', avatar: '' },
       saving: false,
       errors: {}, // fejl pr. felt
       error: '',  // generel fejl
@@ -19,6 +23,12 @@ export const RegisterPage = {
     } catch {
       this.error = "Kunne ikke hente trucks fra API'en";
     }
+    
+    // Ikonerne er valgfrie: kan de ikke hentes, oprettes spilleren med API'ens standardikon
+    try {
+      this.avatars = await api.getAvatars();
+      this.form.avatar = this.avatars[0] ?? '';
+    } catch { /* ingen ikon-vælger */ }
   },
 
   methods: {
@@ -28,8 +38,9 @@ export const RegisterPage = {
       this.saving = true;
 
       try {
-        const player = await api.registerPlayer(this.form);
-
+               // Intet ikon valgt (API'ens liste kunne ikke hentes) -> udelad feltet
+        const { avatar, ...rest } = this.form;
+        const player = await api.registerPlayer(avatar ? { ...rest, avatar } : rest);
         // Log den nye spiller ind med det samme. Fejler det, er kontoen stadig
         // oprettet - så kan spilleren bare logge ind manuelt bagefter.
         try {
@@ -90,6 +101,10 @@ export const RegisterPage = {
         <small class="muted">Mindst 6 tegn</small>
         <span class="error" v-if="errors.password" data-testid="error-password">{{ errors.password }}</span>
 
+                <div v-if="avatars.length" class="avatar-field">
+          <p class="field-title">Vælg dit ikon</p>
+          <AvatarPicker v-model="form.avatar" :avatars="avatars" />
+        </div>
         <label for="truck">Vælg truck</label>
         <select id="truck" v-model="form.truckName" data-testid="select-truck">
           <option value="">-- Vælg --</option>
