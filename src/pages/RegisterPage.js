@@ -1,10 +1,10 @@
-import { api } from '../api.js';
+import { api, toFormErrors } from '../api.js';
 
 export const RegisterPage = {
   data() {
     return {
       trucks: [],
-      form: { username: '', email: '', truckName: '' },
+      form: { username: '', email: '', password: '', truckName: '' },
       saving: false,
       errors: {}, // fejl pr. felt
       error: '',  // generel fejl
@@ -37,28 +37,10 @@ export const RegisterPage = {
       }
     },
 
-    // Oversætter API-fejl til beskeder i formularen
     handleError(e) {
-      const data = e.data;
-
-      if (e.status === 0) {
-        this.error = "Kunne ikke kontakte API'en";
-      }
-      // 400 fra [ApiController]-validering: { errors: { Username: ["..."] } }
-      else if (data?.errors) {
-        const fields = ['username', 'email', 'truckname'];
-        for (const [key, messages] of Object.entries(data.errors)) {
-          const field = key.toLowerCase().replace(/^\$\.?/, '');
-          if (fields.includes(field)) this.errors[field] = messages[0];
-          else this.error = messages[0];
-        }
-      }
-      // 409 / 400 med en tekstbesked, fx "Brugernavnet er allerede taget"
-      else if (typeof data === 'string' && data.length > 0) {
-        this.error = data;
-      } else {
-        this.error = 'Noget gik galt. Prøv igen.';
-      }
+      const result = toFormErrors(e, ['username', 'email', 'password', 'truckname']);
+      this.errors = result.errors;
+      this.error = result.error;
     },
   },
 
@@ -76,6 +58,11 @@ export const RegisterPage = {
         <label for="email">Email</label>
         <input id="email" v-model.trim="form.email" type="email" data-testid="input-email" />
         <span class="error" v-if="errors.email" data-testid="error-email">{{ errors.email }}</span>
+
+        <label for="password">Password</label>
+        <input id="password" v-model="form.password" type="password" autocomplete="new-password" data-testid="input-password" />
+        <small class="muted">Mindst 6 tegn. Bruges når du vil ændre brugernavn eller password.</small>
+        <span class="error" v-if="errors.password" data-testid="error-password">{{ errors.password }}</span>
 
         <label for="truck">Vælg truck</label>
         <select id="truck" v-model="form.truckName" data-testid="select-truck">

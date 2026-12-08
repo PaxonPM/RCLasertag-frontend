@@ -148,3 +148,7 @@ form .btn { margin-top: 24px; }
     .links { order: 3; width: 100%; }
 }
 .muted a { color: var(--orange-dark); }
+
+/* ---------- Kontoindstillinger ---------- */
+.actions.compact { margin: 16px 0 0; gap: 10px; }
+.success { color: #4f6b3a; font-weight: 600; display: block; margin-top: 4px; }
