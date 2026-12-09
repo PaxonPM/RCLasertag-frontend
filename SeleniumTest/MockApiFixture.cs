@@ -33,8 +33,8 @@ namespace SeleniumTest
         private readonly object _lock = new();
         private readonly List<MockPlayer> _players =
         [
-         new("dustqueen", "dustqueen@torquewars.dk", SeedPassword, "Dust Devil", 8, 9, 131, "cactus"),
-        new("frederik", "frederik@torquewars.dk", SeedPassword, "Inferno X", 14, 6, 212, "bolt")
+            new("dustqueen", "dustqueen@torquewars.dk", SeedPassword, "Dust Devil", 8, 9, 131, "cactus"),
+            new("frederik", "frederik@torquewars.dk", SeedPassword, "Inferno X", 14, 6, 212, "bolt")
         ];
 
         // Aktive logins: token -> brugernavn (ligesom SessionStore i den rigtige API)
@@ -304,12 +304,12 @@ namespace SeleniumTest
             _listener.Close();
         }
 
-               private record RegisterRequest(string Username, string Email, string? Password, string TruckName, string? Avatar);
+        private record RegisterRequest(string Username, string Email, string? Password, string TruckName, string? Avatar);
 
         private record SetAvatarRequest(string? Avatar);
         private record LoginRequest(string Username, string Password);
 
-               private record MockPlayer(string Username, string Email, string Password, string TruckName, int Wins, int Losses, int HitsLanded, string Avatar)
+        private record MockPlayer(string Username, string Email, string Password, string TruckName, int Wins, int Losses, int HitsLanded, string Avatar)
         {
             public object ToProfile()
             {
@@ -318,6 +318,7 @@ namespace SeleniumTest
                 {
                     Username,
                     TruckName,
+                    Avatar,
                     CreatedAt = new DateTime(2026, 9, 1),
                     Wins,
                     Losses,
