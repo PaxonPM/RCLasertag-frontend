@@ -29,6 +29,8 @@ export const api = {
   getPlayers: () => request('/players'),
   getPlayer: (username) => request(`/players/${encodeURIComponent(username)}`),
   getTrucks: () => request('/trucks'),
+  // Tilfældig joke til forsiden: { joke }. API'en henter den fra API Ninjas.
+  getJoke: () => request('/jokes'),
   registerPlayer: (player) =>
     request('/players', {
       method: 'POST',
