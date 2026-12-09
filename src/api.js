@@ -29,8 +29,10 @@ export const api = {
   getPlayers: () => request('/players'),
   getPlayer: (username) => request(`/players/${encodeURIComponent(username)}`),
   getTrucks: () => request('/trucks'),
-    // De 8 ikoner man kan vælge imellem, fx ["flame", "bolt", ...]
+  // De 8 ikoner man kan vælge imellem, fx ["flame", "bolt", ...]
   getAvatars: () => request('/avatars'),
+  // Tilfældig joke til forsiden: { joke }. API'en henter den fra API Ninjas.
+  getJoke: () => request('/jokes'),
   registerPlayer: (player) =>
     request('/players', {
       method: 'POST',
