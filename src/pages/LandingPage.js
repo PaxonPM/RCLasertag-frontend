@@ -10,10 +10,14 @@ export const LandingPage = {
       playerCount: null,
       totalHits: 0,
       recentPilots: [],
+      joke: null,
     };
   },
 
   async mounted() {
+    // Hentes for sig, så en fejl her ikke skjuler spillertallene (og omvendt)
+    this.loadJoke();
+
     try {
       const players = await api.getPlayers();
       this.playerCount = players.length;
@@ -24,7 +28,19 @@ export const LandingPage = {
     }
   },
 
-  methods: { formatNumber, initials },
+  methods: {
+    formatNumber,
+    initials,
+
+    async loadJoke() {
+      try {
+        const { joke } = await api.getJoke();
+        this.joke = joke;
+      } catch {
+        // Ingen joke - forsiden vises bare uden
+      }
+    },
+  },
 
   template: `
     <section class="hero">
@@ -45,6 +61,11 @@ export const LandingPage = {
             <span v-for="p in recentPilots" :key="p.username">{{ initials(p.username) }}</span>
           </div>
           <p data-testid="pilot-count"><b>{{ formatNumber(playerCount) }} pilots</b> registered</p>
+        </div>
+
+        <div class="joke-card" v-if="joke" data-testid="joke">
+          <small>JOKE OF THE DAY</small>
+          <p>{{ joke }}</p>
         </div>
       </div>
 
