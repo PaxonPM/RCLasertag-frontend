@@ -27,6 +27,9 @@ namespace SeleniumTest
         // Samme som seed-spillerne i den rigtige API
         public const string SeedPassword = "torque123";
 
+        /// <summary>Password for spillere oprettet med CreatePlayer.</summary>
+        public const string DefaultPassword = SeedPassword;
+
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
         private readonly HttpListener _listener = new();
@@ -112,6 +115,16 @@ namespace SeleniumTest
                 else if (method == "PUT" && path.StartsWith("/api/players/") && path.EndsWith("/avatar"))
                 {
                     HandleSetAvatar(request, response, path);
+                }
+                else if (method == "PUT" && path.StartsWith("/api/players/") && path.EndsWith("/username"))
+                {
+                    var username = Uri.UnescapeDataString(path["/api/players/".Length..^"/username".Length]);
+                    HandleChangeUsername(username, request, response);
+                }
+                else if (method == "PUT" && path.StartsWith("/api/players/") && path.EndsWith("/password"))
+                {
+                    var username = Uri.UnescapeDataString(path["/api/players/".Length..^"/password".Length]);
+                    HandleChangePassword(username, request, response);
                 }
                 else if (method == "GET" && path == "/api/jokes")
                 {
@@ -341,6 +354,95 @@ namespace SeleniumTest
             }
         }
 
+        private void HandleChangeUsername(string username, HttpListenerRequest request, HttpListenerResponse response)
+        {
+            var body = ReadBody<ChangeUsernameRequest>(request);
+            var newUsername = body?.NewUsername ?? "";
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(newUsername, "^[a-zA-Z0-9_-]{3,20}$"))
+            {
+                WriteValidationError(response, "NewUsername", "Brugernavn skal være 3-20 tegn og må kun indeholde bogstaver, tal, _ og -");
+                return;
+            }
+
+            lock (_lock)
+            {
+                var index = _players.FindIndex(p => p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+                if (index == -1) { response.StatusCode = 404; return; }
+                var player = _players[index];
+
+                if (player.Password != body!.CurrentPassword)
+                {
+                    WriteText(response, 401, "Forkert password");
+                    return;
+                }
+
+                var existing = FindPlayer(newUsername);
+                if (existing != null && existing != player)
+                {
+                    WriteText(response, 409, "Brugernavnet er allerede taget");
+                    return;
+                }
+
+                _players[index] = player with { Username = newUsername };
+
+                // Login-sessionen følger med navnet, så man stadig er logget ind som sig selv
+                foreach (var token in _tokens.Where(t => t.Value.Equals(username, StringComparison.OrdinalIgnoreCase)).Select(t => t.Key).ToList())
+                    _tokens[token] = newUsername;
+
+                WriteJson(response, 200, _players[index].ToProfile());
+            }
+        }
+
+        private void HandleChangePassword(string username, HttpListenerRequest request, HttpListenerResponse response)
+        {
+            var body = ReadBody<ChangePasswordRequest>(request);
+
+            if (body == null || string.IsNullOrEmpty(body.NewPassword) || body.NewPassword.Length < 6)
+            {
+                WriteValidationError(response, "NewPassword", "Password skal være mindst 6 tegn");
+                return;
+            }
+
+            lock (_lock)
+            {
+                var index = _players.FindIndex(p => p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+                if (index == -1) { response.StatusCode = 404; return; }
+
+                if (_players[index].Password != body.CurrentPassword)
+                {
+                    WriteText(response, 401, "Forkert password");
+                    return;
+                }
+
+                if (body.NewPassword == body.CurrentPassword)
+                {
+                    WriteText(response, 400, "Det nye password skal være forskelligt fra det nuværende");
+                    return;
+                }
+
+                _players[index] = _players[index] with { Password = body.NewPassword };
+                response.StatusCode = 204;
+            }
+        }
+
+        /// <summary>Opretter en spiller direkte i mock-API'en, så en test kan ændre den uden at påvirke andre tests.</summary>
+        public void CreatePlayer(string username, string password = DefaultPassword)
+        {
+            lock (_lock)
+                _players.Add(new MockPlayer(username, $"{username.ToLower()}@test.dk", password, "Sand Viper", 0, 0, 0, Avatars[0]));
+        }
+
+        private static T? ReadBody<T>(HttpListenerRequest request)
+        {
+            using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
+            return JsonSerializer.Deserialize<T>(reader.ReadToEnd(), JsonOptions);
+        }
+
+        // Samme format som [ApiController]-validering i den rigtige API
+        private static void WriteValidationError(HttpListenerResponse response, string field, string message) =>
+            WriteJson(response, 400, new { errors = new Dictionary<string, string[]> { [field] = [message] } });
+
         private MockPlayer? FindPlayer(string username) =>
             _players.FirstOrDefault(p => p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
 
@@ -391,6 +493,8 @@ namespace SeleniumTest
         }
 
         private record SetAvatarRequest(string? Avatar);
+        private record ChangeUsernameRequest(string? NewUsername, string? CurrentPassword);
+        private record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
         private record LoginRequest(string Username, string Password);
 
         private record MockPlayer(string Username, string Email, string Password, string TruckName, int Wins, int Losses, int HitsLanded, string Avatar)

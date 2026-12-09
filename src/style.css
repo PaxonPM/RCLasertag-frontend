@@ -216,3 +216,7 @@ form .btn { margin-top: 24px; }
     .avatar-picker { grid-template-columns: repeat(2, 1fr); }
     .profile-head { gap: 14px; }
 }
+
+/* ---------- Kontoindstillinger ---------- */
+.actions.compact { margin: 16px 0 0; gap: 10px; }
+.success { color: #4f6b3a; font-weight: 600; display: block; margin-top: 4px; }

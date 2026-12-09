@@ -10,7 +10,7 @@ Vue 3 (ES-moduler via CDN) frontend til TorqueWars. Henter data fra RCLasertag-a
 | `/login` | Log ind (seed-spillere i API'en har adgangskoden `torque123`) |
 | `/match` | Opret kamp: dit brugernavn + modstanderens (`/match?from=navn` udfylder dit) |
 | `/match/{id}` | Live kamp: inviterende spiller til venstre, inviteret til højre, HP opdateres hvert 0,5 sek. |
-| `/{brugernavn}` | Spillerprofil, fx `/magictouch` |
+| `/{brugernavn}` | Spillerprofil, fx `/magictouch`. På din egen profil skifter "Kontoindstillinger" brugernavn/password (kræver nuværende password) |
 
 ## Struktur
 ```

@@ -10,13 +10,13 @@ namespace SeleniumTest
         // Unikt navn pr. test, da mock-API'en deles mellem testene
         private static string UniqueUsername() => "Pilot" + Guid.NewGuid().ToString("N")[..6];
 
-        private void FillForm(string username, string email, string truck)
+        private void FillForm(string username, string email, string truck, string password = "hemmelig1")
         {
             GoTo("/register");
 
             ByTestId("input-username").SendKeys(username);
             ByTestId("input-email").SendKeys(email);
-            ByTestId("input-password").SendKeys("hemmelig1");
+            ByTestId("input-password").SendKeys(password);
             // Vent på at trucks er hentet fra API'en, og vælg en
             Driver.FindElement(By.CssSelector($"[data-testid='select-truck'] option[value='{truck}']")).Click();
         }
@@ -69,6 +69,18 @@ namespace SeleniumTest
             ByTestId("submit-register").Click();
 
             Assert.Contains("3-20 tegn", ByTestId("error-username").Text);
+        }
+
+        [Fact]
+        public void Register_TooShortPassword_ShowsFieldError()
+        {
+            var username = UniqueUsername();
+            FillForm(username, $"{username}@test.dk", "Inferno X", password: "123");
+
+            ByTestId("submit-register").Click();
+
+            Assert.Contains("mindst 6 tegn", ByTestId("error-password").Text);
+            Assert.EndsWith("/register", Driver.Url);
         }
     }
 }
