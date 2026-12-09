@@ -241,10 +241,12 @@ export const ProfilePage = {
           <p><b>Medlem siden:</b> {{ formatDate(player.createdAt) }}</p>
         </div>
 
-        <div class="form-card">
+        <div class="form-card" data-testid="profile-stats">
           <h3>Statistik</h3>
-          <PlayerStats :stats="player" />
-          <p><a :href="'/statistics.html?username=' + encodeURIComponent(player.username)">Se detaljeret statistik</a></p>
+          <!-- Egen profil: alt. Andre: kun sejre/nederlag, kampe og sejrsprocent -->
+          <PlayerStats :stats="player" :mode="isOwnProfile ? 'detailed' : 'public'" />
+          <p v-if="player.matchesPlayed === 0" class="muted">Ingen kampe spillet endnu.</p>
+          <p v-if="isOwnProfile" class="muted">Kun du kan se den detaljerede statistik.</p>
         </div>
       </template>
 
