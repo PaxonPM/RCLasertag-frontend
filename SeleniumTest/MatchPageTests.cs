@@ -91,10 +91,30 @@ namespace SeleniumTest
             Assert.Contains("findes ikke", ByTestId("match-not-found").Text);
         }
 
+        // Knappen udfylder "dig" som inviterende spiller, så den vises kun på din egen profil
+        private void LoginAsFrederik()
+        {
+            GoTo("/login");
+            ByTestId("input-login-username").SendKeys("frederik");
+            ByTestId("input-login-password").SendKeys(MockApiFixture.SeedPassword);
+            ByTestId("submit-login").Click();
+            WaitUntil(() => Driver.Url.EndsWith("/frederik"));
+        }
+
+        [Fact]
+        public void ProfileChallengeButton_OtherPlayersProfile_IsHidden()
+        {
+            LoginAsFrederik();
+            GoTo("/dustqueen");
+
+            Assert.Equal("dustqueen", ByTestId("profile-username").Text);
+            Assert.False(ExistsNow(By.CssSelector("[data-testid='profile-challenge']")));
+        }
+
         [Fact]
         public void ProfileChallengeButton_PrefillsInviter()
         {
-            GoTo("/frederik");
+            LoginAsFrederik();
             ByTestId("profile-challenge").Click();
 
             WaitUntil(() => Driver.Url.Contains("/match?from="));
