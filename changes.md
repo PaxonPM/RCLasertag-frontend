@@ -1,3 +1,20 @@
+# Ændringer – US14 (jokes på forsiden)
+
+Forsiden viser nu en tilfældig joke ved hvert besøg. Jokes kommer fra API Ninjas, men kaldet går gennem vores egen API, så API-nøglen ikke kan ses i browseren. **Begge repos er ændret.**
+
+## RCLasertag-api
+- **Nyt endpoint `GET /api/jokes`:** svarer `{ "joke": "..." }`, eller `503` hvis API Ninjas ikke kan levere en joke.
+- **`JokeService`:** kalder `https://api.api-ninjas.com/v1/jokes` med headeren `X-Api-Key`.
+- **Nøgle:** står i `appsettings.json` under `ApiNinjas:ApiKey`. Lige nu er det pladsholderen `MOCK_API_KEY`, som skal skiftes ud med en rigtig nøgle.
+- **Tests:** `JokesControllerTests` bruger en fake service, så testene ikke går på nettet.
+- **`RCLasertag-api.http`:** eksempel på `GET /api/jokes`.
+
+## RCLasertag-frontend
+- **Forsiden:** et "JOKE OF THE DAY"-kort under teksten. Hvis jokes ikke kan hentes, vises kortet bare ikke.
+- **Selenium:** mock-API'en har `/api/jokes`, og den nye test `LandingPage_ShowsRandomJokeFromApi` er tilføjet.
+
+---
+
 # Ændringer – US5 (log ind) og US6 (log ud)
 
 Spillere kan nu logge ind på deres spillerprofil og logge ud igen.

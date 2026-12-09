@@ -28,6 +28,17 @@ namespace SeleniumTest
             Assert.Contains("pilots", pilotCount.Text);
         }
 
+        // US14: en tilfældig joke vises på forsiden
+        [Fact]
+        public void LandingPage_ShowsRandomJokeFromApi()
+        {
+            GoTo("/");
+
+            var joke = ByTestId("joke");
+
+            Assert.Contains(MockApiFixture.Jokes, j => joke.Text.Contains(j));
+        }
+
         [Fact]
         public void CreateAccountButton_NavigatesToRegister()
         {

@@ -36,6 +36,11 @@ SeleniumTest/         xUnit + Selenium end-to-end tests
 
    Eller med VS Code Live Server (`.vscode/settings.json` sørger for fallback).
 
+Forsiden viser en tilfældig joke (US14). Den hentes fra `GET /api/jokes` i RCLasertag-api,
+som kalder [API Ninjas](https://api-ninjas.com/api/jokes). Nøglen sættes i API'ens
+`appsettings.json` under `ApiNinjas:ApiKey` (står til `MOCK_API_KEY` indtil en rigtig nøgle er indsat).
+Uden gyldig nøgle vises forsiden bare uden joke.
+
 En almindelig statisk server (fx `python -m http.server`) virker ikke til profil-URL'er,
 da `/magictouch` ikke er en fil. Serveren skal sende ukendte stier til `index.html`.
 
