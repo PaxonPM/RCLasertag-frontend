@@ -141,10 +141,43 @@ form .btn { margin-top: 24px; }
     .links { order: 1; width: 100%; flex-wrap: wrap; }
 }
 
+/* ---------- Kamp ---------- */
+.match-status { font-size: 1.3rem; font-weight: 800; letter-spacing: .04em; margin: 0 0 8px; }
+.match-status.playing { color: var(--orange-dark); }
+.match-status.finished { color: #4f6b3a; }
+.match-status.cancelled { color: var(--muted); }
+
+.arena { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 28px; margin: 28px 0 32px; }
+.fighter { background: var(--card); padding: 28px; border-radius: 14px; box-shadow: 0 10px 30px rgba(90, 50, 20, .1); border: 2px solid transparent; transition: border-color .3s, opacity .3s; }
+.fighter.right { text-align: right; }
+.fighter.winner { border-color: #4f6b3a; }
+.fighter.loser { opacity: .6; }
+.fighter-name { display: block; font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 800; color: var(--dark); text-decoration: none; margin-top: 6px; word-break: break-word; }
+.fighter-truck { margin: 2px 0 18px; }
+.fighter-hp { font-size: 3rem; font-weight: 800; margin: 0; line-height: 1; }
+.fighter-hp span { font-size: 1rem; font-weight: 600; color: var(--muted); }
+.hp-bar { height: 14px; background: #d9c3aa; border-radius: 7px; margin-top: 12px; overflow: hidden; }
+.hp-bar i { display: block; height: 100%; border-radius: 7px; transition: width .35s ease; }
+.fighter.right .hp-bar i { margin-left: auto; }
+.hp-bar i.high { background: #4f6b3a; }
+.hp-bar i.mid { background: #e0a030; }
+.hp-bar i.low { background: #b3261e; }
+.badge { display: inline-block; margin: 16px 0 0; padding: 4px 12px; border-radius: 4px; background: #4f6b3a; color: #fff; font-weight: 700; letter-spacing: .1em; font-size: .8rem; }
+.fighter.left { order: 1; }
+.versus { order: 2; text-align: center; font-size: 2rem; font-weight: 800; color: var(--orange-dark); }
+.fighter.right { order: 3; }
+
 /* ---------- Mobil ---------- */
 @media (max-width: 860px) {
     .hero { grid-template-columns: 1fr; }
     .links { gap: 18px; }
+    .arena { grid-template-columns: 1fr; gap: 12px; }
+    .fighter.right { text-align: left; }
+    .fighter.right .hp-bar i { margin-left: 0; }
+}
+@media (max-width: 600px) {
+    .nav { flex-wrap: wrap; height: auto; padding-top: 14px; padding-bottom: 14px; row-gap: 10px; }
+    .links { order: 3; width: 100%; }
 }
 .muted a { color: var(--orange-dark); }
 

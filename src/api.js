@@ -39,6 +39,13 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(player),
     }),
+  createMatch: (inviterUsername, opponentUsername) =>
+    request('/matches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inviterUsername, opponentUsername }),
+    }),
+  getMatch: (id) => request(`/matches/${id}`),
   // Svarer { token, username, email }, eller 401 ved forkert brugernavn/adgangskode
   login: (username, password) =>
     request('/auth/login', {
@@ -46,7 +53,7 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
     }),
-      // Skifter eget ikon. Svarer den opdaterede profil, 401 uden login, 403 på andres profil
+  // Skifter eget ikon. Svarer den opdaterede profil, 401 uden login, 403 på andres profil
   setAvatar: (username, token, avatar) =>
     request(`/players/${encodeURIComponent(username)}/avatar`, {
       method: 'PUT',
