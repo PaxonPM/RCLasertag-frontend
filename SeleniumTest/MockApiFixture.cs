@@ -21,6 +21,9 @@ namespace SeleniumTest
             "What do you call a laser that never misses? A pilot with good aim."
         ];
 
+        // Samme 8 ikoner som Player.AvailableAvatars i den rigtige API
+        public static readonly string[] Avatars = ["flame", "bolt", "skull", "crown", "wrench", "target", "tire", "cactus"];
+
         // Samme som seed-spillerne i den rigtige API
         public const string SeedPassword = "torque123";
 
@@ -30,9 +33,13 @@ namespace SeleniumTest
         private readonly object _lock = new();
         private readonly List<MockPlayer> _players =
         [
-            new("dustqueen", "dustqueen@torquewars.dk", SeedPassword, "Dust Devil", 8, 9, 131),
-            new("frederik", "frederik@torquewars.dk", SeedPassword, "Inferno X", 14, 6, 212)
+            new("dustqueen", "dustqueen@torquewars.dk", SeedPassword, "Dust Devil", 8, 9, 131, "cactus"),
+            new("frederik", "frederik@torquewars.dk", SeedPassword, "Inferno X", 14, 6, 212, "bolt")
         ];
+
+        // Aktive logins: token -> brugernavn (ligesom SessionStore i den rigtige API)
+        private readonly Dictionary<string, string> _tokens = new();
+        
 
         /// <summary>Fx http://localhost:51234/api</summary>
         public string BaseUrl { get; }
@@ -82,7 +89,7 @@ namespace SeleniumTest
             // CORS - frontenden kører på en anden port
             response.AddHeader("Access-Control-Allow-Origin", "*");
             response.AddHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-            response.AddHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+            response.AddHeader("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
 
             try
             {
@@ -96,6 +103,14 @@ namespace SeleniumTest
                 else if (method == "GET" && path == "/api/trucks")
                 {
                     WriteJson(response, 200, Trucks);
+                }
+                else if (method == "GET" && path == "/api/avatars")
+                {
+                    WriteJson(response, 200, Avatars);
+                }
+                else if (method == "PUT" && path.StartsWith("/api/players/") && path.EndsWith("/avatar"))
+                {
+                    HandleSetAvatar(request, response, path);
                 }
                 else if (method == "GET" && path == "/api/jokes")
                 {
@@ -187,7 +202,14 @@ namespace SeleniumTest
                     return;
                 }
 
-                player = new MockPlayer(body.Username, body.Email, body.Password, body.TruckName, 0, 0, 0);
+                                if (body.Avatar != null && !Avatars.Contains(body.Avatar))
+                {
+                    WriteText(response, 400, "Ukendt ikon");
+                    return;
+                }
+
+                player = new MockPlayer(body.Username, body.Email, body.Password, body.TruckName, 0, 0, 0,
+                    body.Avatar ?? Avatars[0]);
                 _players.Add(player);
             }
 
@@ -208,12 +230,53 @@ namespace SeleniumTest
                 return;
             }
 
+                       var token = Guid.NewGuid().ToString("N");
+            lock (_lock) _tokens[token] = player.Username;
+
             WriteJson(response, 200, new
             {
-                Token = Guid.NewGuid().ToString("N"),
+                Token = token,
                 player.Username,
                 player.Email
             });
+        }
+
+        // Samme regler som PUT api/players/{username}/avatar i den rigtige API:
+        // 401 uden login, 403 på andres profil, 400 for et ikon uden for de 8
+        private void HandleSetAvatar(HttpListenerRequest request, HttpListenerResponse response, string path)
+        {
+            using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
+            var body = JsonSerializer.Deserialize<SetAvatarRequest>(reader.ReadToEnd(), JsonOptions);
+
+            var header = request.Headers["Authorization"] ?? "";
+            var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header["Bearer ".Length..].Trim() : "";
+
+            var username = Uri.UnescapeDataString(path["/api/players/".Length..^"/avatar".Length]);
+
+            lock (_lock)
+            {
+                if (!_tokens.TryGetValue(token, out var loggedInAs))
+                {
+                    WriteText(response, 401, "Du skal være logget ind");
+                    return;
+                }
+
+                if (!loggedInAs.Equals(username, StringComparison.OrdinalIgnoreCase))
+                {
+                    WriteText(response, 403, "Du kan kun ændre dit eget ikon");
+                    return;
+                }
+
+                if (body?.Avatar == null || !Avatars.Contains(body.Avatar))
+                {
+                    WriteText(response, 400, "Ukendt ikon");
+                    return;
+                }
+
+                var index = _players.FindIndex(p => p.Username.Equals(loggedInAs, StringComparison.OrdinalIgnoreCase));
+                _players[index] = _players[index] with { Avatar = body.Avatar };
+                WriteJson(response, 200, _players[index].ToProfile());
+            }
         }
 
         private MockPlayer? FindPlayer(string username) =>
@@ -241,11 +304,12 @@ namespace SeleniumTest
             _listener.Close();
         }
 
-        private record RegisterRequest(string Username, string Email, string? Password, string TruckName);
+        private record RegisterRequest(string Username, string Email, string? Password, string TruckName, string? Avatar);
 
+        private record SetAvatarRequest(string? Avatar);
         private record LoginRequest(string Username, string Password);
 
-        private record MockPlayer(string Username, string Email, string Password, string TruckName, int Wins, int Losses, int HitsLanded)
+        private record MockPlayer(string Username, string Email, string Password, string TruckName, int Wins, int Losses, int HitsLanded, string Avatar)
         {
             public object ToProfile()
             {
@@ -254,6 +318,7 @@ namespace SeleniumTest
                 {
                     Username,
                     TruckName,
+                    Avatar,
                     CreatedAt = new DateTime(2026, 9, 1),
                     Wins,
                     Losses,
