@@ -45,7 +45,7 @@ export const LeaderboardPage = {
           <tbody>
             <tr v-for="(player, index) in players" :key="player.username" data-testid="leaderboard-row">
               <td>{{ index + 1 }}</td>
-                            <th scope="row">
+              <th scope="row">
                 <div class="player-cell">
                   <Avatar :id="player.avatar" size="sm" />
                   <a :href="profileUrl(player.username)">{{ player.username }}</a>

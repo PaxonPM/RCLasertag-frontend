@@ -23,7 +23,7 @@ export const RegisterPage = {
     } catch {
       this.error = "Kunne ikke hente trucks fra API'en";
     }
-    
+
     // Ikonerne er valgfrie: kan de ikke hentes, oprettes spilleren med API'ens standardikon
     try {
       this.avatars = await api.getAvatars();
@@ -38,7 +38,7 @@ export const RegisterPage = {
       this.saving = true;
 
       try {
-               // Intet ikon valgt (API'ens liste kunne ikke hentes) -> udelad feltet
+        // Intet ikon valgt (API'ens liste kunne ikke hentes) -> udelad feltet
         const { avatar, ...rest } = this.form;
         const player = await api.registerPlayer(avatar ? { ...rest, avatar } : rest);
         // Log den nye spiller ind med det samme. Fejler det, er kontoen stadig
@@ -101,7 +101,7 @@ export const RegisterPage = {
         <small class="muted">Mindst 6 tegn</small>
         <span class="error" v-if="errors.password" data-testid="error-password">{{ errors.password }}</span>
 
-                <div v-if="avatars.length" class="avatar-field">
+        <div v-if="avatars.length" class="avatar-field">
           <p class="field-title">Vælg dit ikon</p>
           <AvatarPicker v-model="form.avatar" :avatars="avatars" />
         </div>
