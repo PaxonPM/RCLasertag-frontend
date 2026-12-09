@@ -4,9 +4,14 @@
 //   /login      -> log ind
 //   /leaderboard -> leaderboard
 //   /statistics.html?username={navn} -> spillerstatistik
+//   /match       -> opret kamp
+//   /match/{id}  -> live kamp
 //   /{navn}     -> spillerprofil
 export function getRoute() {
   const path = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ''));
+
+  const matchLive = path.match(/^match\/(\d+)$/i);
+  if (matchLive) return { page: 'matchLive', matchId: Number(matchLive[1]) };
 
   switch (path.toLowerCase()) {
     case '':
@@ -23,6 +28,8 @@ export function getRoute() {
         page: 'statistics',
         username: new URLSearchParams(window.location.search).get('username') ?? '',
       };
+    case 'match':
+      return { page: 'matchCreate' };
     default:
       return { page: 'profile', username: path };
   }

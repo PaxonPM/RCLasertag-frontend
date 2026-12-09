@@ -8,6 +8,8 @@ Vue 3 (ES-moduler via CDN) frontend til TorqueWars. Henter data fra RCLasertag-a
 | `/` | Landing page |
 | `/register` | Opret spiller |
 | `/login` | Log ind (seed-spillere i API'en har adgangskoden `torque123`) |
+| `/match` | Opret kamp: dit brugernavn + modstanderens (`/match?from=navn` udfylder dit) |
+| `/match/{id}` | Live kamp: inviterende spiller til venstre, inviteret til højre, HP opdateres hvert 0,5 sek. |
 | `/{brugernavn}` | Spillerprofil, fx `/magictouch` |
 
 ## Struktur
@@ -20,8 +22,9 @@ src/
   auth.js             Den indloggede spiller (token i localStorage)
   router.js           URL -> side
   utils.js            Formatering
-  components/         NavBar (inkl. log ind/ud), TruckIllustration
-  pages/              LandingPage, RegisterPage, LoginPage, ProfilePage
+  components/         NavBar (inkl. log ind/ud), TruckIllustration, Avatar, AvatarPicker, ReadyButtons
+  pages/              LandingPage, RegisterPage, LoginPage, ProfilePage, LeaderboardPage, StatisticsPage,
+                      MatchCreatePage, MatchPage
 tools/spa-server.py   Webserver med fallback til index.html
 SeleniumTest/         xUnit + Selenium end-to-end tests
 ```

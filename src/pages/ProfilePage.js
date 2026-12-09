@@ -95,6 +95,7 @@ export const ProfilePage = {
           </div>
         </div>
         <p class="muted">Profil-URL: <a :href="'/' + player.username">{{ origin }}/{{ player.username }}</a></p>
+        <a v-if="isOwnProfile" class="btn btn-primary btn-sm" :href="'/match?from=' + encodeURIComponent(player.username)" data-testid="profile-challenge">UDFORDR EN SPILLER &rarr;</a>
 
         <div class="form-card" v-if="isOwnProfile && choosingAvatar" data-testid="avatar-panel">
           <h3>Vælg dit ikon</h3>
