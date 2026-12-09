@@ -1,5 +1,5 @@
 import { api, toFormErrors } from '../api.js';
-import { getSession, setSession, isMe } from '../auth.js';
+import { getSession, setSession, isMe, isAdmin } from '../auth.js';
 import { formatDate } from '../utils.js';
 import { PlayerStats } from '../components/PlayerStats.js';
 import { Avatar } from '../components/Avatar.js';
@@ -36,14 +36,25 @@ export const ProfilePage = {
       passwordErrors: {},
       passwordError: '',
       passwordSuccess: '',
-      savingPassword: false,
+            savingPassword: false,
+
+      // Administrator: fjern bruger (kun på andres profiler)
+      confirmingRemove: false,
+      removing: false,
+      removeError: '',
     };
+    
   },
 
   computed: {
     // Den indloggede spiller ser sin egen profil -> vis også private oplysninger
-    isOwnProfile() {
+       isOwnProfile() {
       return this.player !== null && isMe(this.player.username);
+    },
+
+    // Kun administratorer ser knappen, og aldrig på deres egen profil
+    canRemoveUser() {
+      return this.player !== null && isAdmin() && !isMe(this.player.username);
     },
   },
 
@@ -122,6 +133,24 @@ export const ProfilePage = {
         this.passwordError = result.error;
       } finally {
         this.savingPassword = false;
+      }
+    },
+
+        // Administrator: fjerner brugeren og sender videre til leaderboardet,
+    // hvor brugeren ikke længere står
+    async removeUser() {
+      this.removeError = '';
+      this.removing = true;
+
+      try {
+        await api.removePlayer(this.player.username, this.session.token);
+        window.location.href = '/leaderboard';
+      } catch (e) {
+        this.confirmingRemove = false;
+        this.removing = false;
+        if (e.status === 401) this.removeError = 'Din session er udløbet. Log ind igen for at fjerne brugeren.';
+        else if (e.status === 404) this.removeError = 'Brugeren findes ikke længere';
+        else this.removeError = toFormErrors(e, []).error;
       }
     },
 
@@ -247,7 +276,28 @@ export const ProfilePage = {
           <PlayerStats :stats="player" :mode="isOwnProfile ? 'detailed' : 'public'" />
           <p v-if="player.matchesPlayed === 0" class="muted">Ingen kampe spillet endnu.</p>
           <p v-if="isOwnProfile" class="muted">Kun du kan se den detaljerede statistik.</p>
+          </div>
+          <div class="form-card" v-if="canRemoveUser" data-testid="admin-panel">
+          <h3>Administrator</h3>
+          <button v-if="!confirmingRemove" type="button" class="btn btn-danger btn-sm" @click="confirmingRemove = true" data-testid="remove-user">
+            FJERN BRUGER
+          </button>
+          <template v-else>
+            <p data-testid="remove-confirm-text">
+              <b>Er du sikker?</b> {{ player.username }} bliver fjernet fra leaderboardet og kan ikke logge ind igen.
+            </p>
+            <div class="actions compact">
+              <button type="button" class="btn btn-danger btn-sm" :disabled="removing" @click="removeUser" data-testid="confirm-remove-user">
+                JA, FJERN {{ player.username }}
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" :disabled="removing" @click="confirmingRemove = false" data-testid="cancel-remove-user">
+                FORTRYD
+              </button>
+            </div>
+          </template>
+          <p v-if="removeError" class="error" role="alert" data-testid="remove-error">{{ removeError }}</p>
         </div>
+      </template>
       </template>
 
       <template v-if="state === 'notFound'">
