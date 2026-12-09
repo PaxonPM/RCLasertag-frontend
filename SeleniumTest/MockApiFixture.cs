@@ -13,8 +13,22 @@ namespace SeleniumTest
     {
         public static readonly string[] Trucks = ["Inferno X", "Dust Devil", "Iron Hammer", "Sand Viper"];
 
-        /// <summary>Password for spillere oprettet uden et (seeds og CreatePlayer).</summary>
-        public const string DefaultPassword = "torque123";
+        // Erstatter API Ninjas i testene (US14)
+        public static readonly string[] Jokes =
+        [
+            "Why did the monster truck go to therapy? It had too many issues with traction.",
+            "My RC truck and I have a lot in common. We both run out of battery around 3 PM.",
+            "What do you call a laser that never misses? A pilot with good aim."
+        ];
+
+        // Samme 8 ikoner som Player.AvailableAvatars i den rigtige API
+        public static readonly string[] Avatars = ["flame", "bolt", "skull", "crown", "wrench", "target", "tire", "cactus"];
+
+        // Samme som seed-spillerne i den rigtige API
+        public const string SeedPassword = "torque123";
+
+        /// <summary>Password for spillere oprettet med CreatePlayer.</summary>
+        public const string DefaultPassword = SeedPassword;
 
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -22,10 +36,14 @@ namespace SeleniumTest
         private readonly object _lock = new();
         private readonly List<MockPlayer> _players =
         [
-            new("frederik", "Inferno X", 14, 6, 212) { Password = DefaultPassword },
-            new("dustqueen", "Dust Devil", 8, 9, 131) { Password = DefaultPassword }
+            new("dustqueen", "dustqueen@torquewars.dk", SeedPassword, "Dust Devil", 8, 9, 131, "cactus"),
+            new("frederik", "frederik@torquewars.dk", SeedPassword, "Inferno X", 14, 6, 212, "bolt")
         ];
         private readonly List<MockMatch> _matches = [];
+
+        // Aktive logins: token -> brugernavn (ligesom SessionStore i den rigtige API)
+        private readonly Dictionary<string, string> _tokens = new();
+        
 
         /// <summary>Fx http://localhost:51234/api</summary>
         public string BaseUrl { get; }
@@ -74,7 +92,7 @@ namespace SeleniumTest
 
             // CORS - frontenden kører på en anden port
             response.AddHeader("Access-Control-Allow-Origin", "*");
-            response.AddHeader("Access-Control-Allow-Headers", "Content-Type");
+            response.AddHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
             response.AddHeader("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
 
             try
@@ -89,6 +107,39 @@ namespace SeleniumTest
                 else if (method == "GET" && path == "/api/trucks")
                 {
                     WriteJson(response, 200, Trucks);
+                }
+                else if (method == "GET" && path == "/api/avatars")
+                {
+                    WriteJson(response, 200, Avatars);
+                }
+                else if (method == "PUT" && path.StartsWith("/api/players/") && path.EndsWith("/avatar"))
+                {
+                    HandleSetAvatar(request, response, path);
+                }
+                else if (method == "PUT" && path.StartsWith("/api/players/") && path.EndsWith("/username"))
+                {
+                    var username = Uri.UnescapeDataString(path["/api/players/".Length..^"/username".Length]);
+                    HandleChangeUsername(username, request, response);
+                }
+                else if (method == "PUT" && path.StartsWith("/api/players/") && path.EndsWith("/password"))
+                {
+                    var username = Uri.UnescapeDataString(path["/api/players/".Length..^"/password".Length]);
+                    HandleChangePassword(username, request, response);
+                }
+                else if (method == "GET" && path == "/api/jokes")
+                {
+                    WriteJson(response, 200, new { Joke = Jokes[Random.Shared.Next(Jokes.Length)] });
+                }
+                else if (method == "GET" && path == "/api/leaderboard")
+                {
+                    lock (_lock)
+                    {
+                        var leaderboard = _players.OrderByDescending(p => p.Wins)
+                            .ThenBy(p => p.Losses)
+                            .Select(p => p.ToProfile())
+                            .ToList();
+                        WriteJson(response, 200, leaderboard);
+                    }
                 }
                 else if (method == "GET" && path == "/api/players")
                 {
@@ -107,16 +158,6 @@ namespace SeleniumTest
                 {
                     HandleRegister(request, response);
                 }
-                else if (method == "PUT" && path.StartsWith("/api/players/") && path.EndsWith("/username"))
-                {
-                    var username = Uri.UnescapeDataString(path["/api/players/".Length..^"/username".Length]);
-                    HandleChangeUsername(username, request, response);
-                }
-                else if (method == "PUT" && path.StartsWith("/api/players/") && path.EndsWith("/password"))
-                {
-                    var username = Uri.UnescapeDataString(path["/api/players/".Length..^"/password".Length]);
-                    HandleChangePassword(username, request, response);
-                }
                 else if (method == "POST" && path == "/api/matches")
                 {
                     HandleCreateMatch(request, response);
@@ -128,6 +169,14 @@ namespace SeleniumTest
 
                     if (match == null) response.StatusCode = 404;
                     else lock (_lock) WriteJson(response, 200, match.ToDto());
+                }
+                else if (method == "POST" && path == "/api/auth/login")
+                {
+                    HandleLogin(request, response);
+                }
+                else if (method == "POST" && path == "/api/auth/logout")
+                {
+                    response.StatusCode = 204;
                 }
                 else
                 {
@@ -158,9 +207,15 @@ namespace SeleniumTest
                 return;
             }
 
-            if (string.IsNullOrEmpty(body.Password) || body.Password.Length < 6)
+            if (body.Password == null || body.Password.Length < 6)
             {
-                WriteValidationError(response, "Password", "Password skal være mindst 6 tegn");
+                WriteJson(response, 400, new
+                {
+                    errors = new Dictionary<string, string[]>
+                    {
+                        ["Password"] = ["Adgangskoden skal være mindst 6 tegn"]
+                    }
+                });
                 return;
             }
 
@@ -173,94 +228,19 @@ namespace SeleniumTest
                     return;
                 }
 
-                player = new MockPlayer(body.Username, body.TruckName, 0, 0, 0) { Password = body.Password };
+                                if (body.Avatar != null && !Avatars.Contains(body.Avatar))
+                {
+                    WriteText(response, 400, "Ukendt ikon");
+                    return;
+                }
+
+                player = new MockPlayer(body.Username, body.Email, body.Password, body.TruckName, 0, 0, 0,
+                    body.Avatar ?? Avatars[0]);
                 _players.Add(player);
             }
 
             WriteJson(response, 201, player.ToProfile());
         }
-
-        private void HandleChangeUsername(string username, HttpListenerRequest request, HttpListenerResponse response)
-        {
-            var body = ReadBody<ChangeUsernameRequest>(request);
-            var newUsername = body?.NewUsername ?? "";
-
-            if (!System.Text.RegularExpressions.Regex.IsMatch(newUsername, "^[a-zA-Z0-9_-]{3,20}$"))
-            {
-                WriteValidationError(response, "NewUsername", "Brugernavn skal være 3-20 tegn og må kun indeholde bogstaver, tal, _ og -");
-                return;
-            }
-
-            lock (_lock)
-            {
-                var player = FindPlayer(username);
-                if (player == null) { response.StatusCode = 404; return; }
-
-                if (player.Password != body!.CurrentPassword)
-                {
-                    WriteText(response, 401, "Forkert password");
-                    return;
-                }
-
-                var existing = FindPlayer(newUsername);
-                if (existing != null && existing != player)
-                {
-                    WriteText(response, 409, "Brugernavnet er allerede taget");
-                    return;
-                }
-
-                player.Username = newUsername;
-                WriteJson(response, 200, player.ToProfile());
-            }
-        }
-
-        private void HandleChangePassword(string username, HttpListenerRequest request, HttpListenerResponse response)
-        {
-            var body = ReadBody<ChangePasswordRequest>(request);
-
-            if (body == null || string.IsNullOrEmpty(body.NewPassword) || body.NewPassword.Length < 6)
-            {
-                WriteValidationError(response, "NewPassword", "Password skal være mindst 6 tegn");
-                return;
-            }
-
-            lock (_lock)
-            {
-                var player = FindPlayer(username);
-                if (player == null) { response.StatusCode = 404; return; }
-
-                if (player.Password != body.CurrentPassword)
-                {
-                    WriteText(response, 401, "Forkert password");
-                    return;
-                }
-
-                if (body.NewPassword == body.CurrentPassword)
-                {
-                    WriteText(response, 400, "Det nye password skal være forskelligt fra det nuværende");
-                    return;
-                }
-
-                player.Password = body.NewPassword;
-                response.StatusCode = 204;
-            }
-        }
-
-        /// <summary>Opretter en spiller direkte i mock-API'en, så en test kan ændre den uden at påvirke andre tests.</summary>
-        public void CreatePlayer(string username, string password = DefaultPassword)
-        {
-            lock (_lock) _players.Add(new MockPlayer(username, "Sand Viper", 0, 0, 0) { Password = password });
-        }
-
-        private static T? ReadBody<T>(HttpListenerRequest request)
-        {
-            using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
-            return JsonSerializer.Deserialize<T>(reader.ReadToEnd(), JsonOptions);
-        }
-
-        // Samme format som [ApiController]-validering i den rigtige API
-        private static void WriteValidationError(HttpListenerResponse response, string field, string message) =>
-            WriteJson(response, 400, new { errors = new Dictionary<string, string[]> { [field] = [message] } });
 
         private void HandleCreateMatch(HttpListenerRequest request, HttpListenerResponse response)
         {
@@ -311,6 +291,158 @@ namespace SeleniumTest
             }
         }
 
+        private void HandleLogin(HttpListenerRequest request, HttpListenerResponse response)
+        {
+            using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
+            var body = JsonSerializer.Deserialize<LoginRequest>(reader.ReadToEnd(), JsonOptions);
+
+            MockPlayer? player;
+            lock (_lock) player = body == null ? null : FindPlayer(body.Username);
+
+            if (player == null || player.Password != body!.Password)
+            {
+                WriteText(response, 401, "Forkert brugernavn eller adgangskode");
+                return;
+            }
+
+                       var token = Guid.NewGuid().ToString("N");
+            lock (_lock) _tokens[token] = player.Username;
+
+            WriteJson(response, 200, new
+            {
+                Token = token,
+                player.Username,
+                player.Email
+            });
+        }
+
+        // Samme regler som PUT api/players/{username}/avatar i den rigtige API:
+        // 401 uden login, 403 på andres profil, 400 for et ikon uden for de 8
+        private void HandleSetAvatar(HttpListenerRequest request, HttpListenerResponse response, string path)
+        {
+            using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
+            var body = JsonSerializer.Deserialize<SetAvatarRequest>(reader.ReadToEnd(), JsonOptions);
+
+            var header = request.Headers["Authorization"] ?? "";
+            var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header["Bearer ".Length..].Trim() : "";
+
+            var username = Uri.UnescapeDataString(path["/api/players/".Length..^"/avatar".Length]);
+
+            lock (_lock)
+            {
+                if (!_tokens.TryGetValue(token, out var loggedInAs))
+                {
+                    WriteText(response, 401, "Du skal være logget ind");
+                    return;
+                }
+
+                if (!loggedInAs.Equals(username, StringComparison.OrdinalIgnoreCase))
+                {
+                    WriteText(response, 403, "Du kan kun ændre dit eget ikon");
+                    return;
+                }
+
+                if (body?.Avatar == null || !Avatars.Contains(body.Avatar))
+                {
+                    WriteText(response, 400, "Ukendt ikon");
+                    return;
+                }
+
+                var index = _players.FindIndex(p => p.Username.Equals(loggedInAs, StringComparison.OrdinalIgnoreCase));
+                _players[index] = _players[index] with { Avatar = body.Avatar };
+                WriteJson(response, 200, _players[index].ToProfile());
+            }
+        }
+
+        private void HandleChangeUsername(string username, HttpListenerRequest request, HttpListenerResponse response)
+        {
+            var body = ReadBody<ChangeUsernameRequest>(request);
+            var newUsername = body?.NewUsername ?? "";
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(newUsername, "^[a-zA-Z0-9_-]{3,20}$"))
+            {
+                WriteValidationError(response, "NewUsername", "Brugernavn skal være 3-20 tegn og må kun indeholde bogstaver, tal, _ og -");
+                return;
+            }
+
+            lock (_lock)
+            {
+                var index = _players.FindIndex(p => p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+                if (index == -1) { response.StatusCode = 404; return; }
+                var player = _players[index];
+
+                if (player.Password != body!.CurrentPassword)
+                {
+                    WriteText(response, 401, "Forkert password");
+                    return;
+                }
+
+                var existing = FindPlayer(newUsername);
+                if (existing != null && existing != player)
+                {
+                    WriteText(response, 409, "Brugernavnet er allerede taget");
+                    return;
+                }
+
+                _players[index] = player with { Username = newUsername };
+
+                // Login-sessionen følger med navnet, så man stadig er logget ind som sig selv
+                foreach (var token in _tokens.Where(t => t.Value.Equals(username, StringComparison.OrdinalIgnoreCase)).Select(t => t.Key).ToList())
+                    _tokens[token] = newUsername;
+
+                WriteJson(response, 200, _players[index].ToProfile());
+            }
+        }
+
+        private void HandleChangePassword(string username, HttpListenerRequest request, HttpListenerResponse response)
+        {
+            var body = ReadBody<ChangePasswordRequest>(request);
+
+            if (body == null || string.IsNullOrEmpty(body.NewPassword) || body.NewPassword.Length < 6)
+            {
+                WriteValidationError(response, "NewPassword", "Password skal være mindst 6 tegn");
+                return;
+            }
+
+            lock (_lock)
+            {
+                var index = _players.FindIndex(p => p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+                if (index == -1) { response.StatusCode = 404; return; }
+
+                if (_players[index].Password != body.CurrentPassword)
+                {
+                    WriteText(response, 401, "Forkert password");
+                    return;
+                }
+
+                if (body.NewPassword == body.CurrentPassword)
+                {
+                    WriteText(response, 400, "Det nye password skal være forskelligt fra det nuværende");
+                    return;
+                }
+
+                _players[index] = _players[index] with { Password = body.NewPassword };
+                response.StatusCode = 204;
+            }
+        }
+
+        /// <summary>Opretter en spiller direkte i mock-API'en, så en test kan ændre den uden at påvirke andre tests.</summary>
+        public void CreatePlayer(string username, string password = DefaultPassword)
+        {
+            lock (_lock)
+                _players.Add(new MockPlayer(username, $"{username.ToLower()}@test.dk", password, "Sand Viper", 0, 0, 0, Avatars[0]));
+        }
+
+        private static T? ReadBody<T>(HttpListenerRequest request)
+        {
+            using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
+            return JsonSerializer.Deserialize<T>(reader.ReadToEnd(), JsonOptions);
+        }
+
+        // Samme format som [ApiController]-validering i den rigtige API
+        private static void WriteValidationError(HttpListenerResponse response, string field, string message) =>
+            WriteJson(response, 400, new { errors = new Dictionary<string, string[]> { [field] = [message] } });
+
         private MockPlayer? FindPlayer(string username) =>
             _players.FirstOrDefault(p => p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
 
@@ -336,11 +468,7 @@ namespace SeleniumTest
             _listener.Close();
         }
 
-        private record RegisterRequest(string Username, string Email, string? Password, string TruckName);
-
-        private record ChangeUsernameRequest(string? NewUsername, string? CurrentPassword);
-
-        private record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
+        private record RegisterRequest(string Username, string Email, string? Password, string TruckName, string? Avatar);
 
         private record CreateMatchRequest(string? InviterUsername, string? OpponentUsername);
 
@@ -364,15 +492,13 @@ namespace SeleniumTest
             };
         }
 
-        private class MockPlayer(string username, string truckName, int wins, int losses, int hitsLanded)
-        {
-            public string Username { get; set; } = username;
-            public string TruckName { get; } = truckName;
-            public int Wins { get; } = wins;
-            public int Losses { get; } = losses;
-            public int HitsLanded { get; } = hitsLanded;
-            public string Password { get; set; } = "";
+        private record SetAvatarRequest(string? Avatar);
+        private record ChangeUsernameRequest(string? NewUsername, string? CurrentPassword);
+        private record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
+        private record LoginRequest(string Username, string Password);
 
+        private record MockPlayer(string Username, string Email, string Password, string TruckName, int Wins, int Losses, int HitsLanded, string Avatar)
+        {
             public object ToProfile()
             {
                 var matches = Wins + Losses;
@@ -380,6 +506,7 @@ namespace SeleniumTest
                 {
                     Username,
                     TruckName,
+                    Avatar,
                     CreatedAt = new DateTime(2026, 9, 1),
                     Wins,
                     Losses,

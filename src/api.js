@@ -25,9 +25,14 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  getLeaderboard: () => request('/leaderboard'),
   getPlayers: () => request('/players'),
   getPlayer: (username) => request(`/players/${encodeURIComponent(username)}`),
   getTrucks: () => request('/trucks'),
+  // De 8 ikoner man kan vælge imellem, fx ["flame", "bolt", ...]
+  getAvatars: () => request('/avatars'),
+  // Tilfældig joke til forsiden: { joke }. API'en henter den fra API Ninjas.
+  getJoke: () => request('/jokes'),
   registerPlayer: (player) =>
     request('/players', {
       method: 'POST',
@@ -52,6 +57,25 @@ export const api = {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ currentPassword, newPassword }),
+    }),
+  // Svarer { token, username, email }, eller 401 ved forkert brugernavn/adgangskode
+  login: (username, password) =>
+    request('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    }),
+  // Skifter eget ikon. Svarer den opdaterede profil, 401 uden login, 403 på andres profil
+  setAvatar: (username, token, avatar) =>
+    request(`/players/${encodeURIComponent(username)}/avatar`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ avatar }),
+    }),
+  logout: (token) =>
+    request('/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
     }),
 };
 

@@ -28,6 +28,17 @@ namespace SeleniumTest
             Assert.Contains("pilots", pilotCount.Text);
         }
 
+        // US14: en tilfældig joke vises på forsiden
+        [Fact]
+        public void LandingPage_ShowsRandomJokeFromApi()
+        {
+            GoTo("/");
+
+            var joke = ByTestId("joke");
+
+            Assert.Contains(MockApiFixture.Jokes, j => joke.Text.Contains(j));
+        }
+
         [Fact]
         public void CreateAccountButton_NavigatesToRegister()
         {
@@ -39,18 +50,27 @@ namespace SeleniumTest
             Assert.EndsWith("/register", Driver.Url);
         }
 
+        // Før US5/US6 måtte forsiden ikke have login/logout. Nu skal en
+        // ikke-indlogget bruger kunne finde LOG IND, men ikke LOG UD.
         [Fact]
-        public void LandingPage_HasNoLoginOrLogout()
+        public void LandingPage_LoggedOut_ShowsLoginButNotLogout()
         {
             GoTo("/");
             ByTestId("hero-title"); // vent til siden er renderet
 
-            var pageText = Driver.FindElement(By.TagName("body")).Text.ToUpper();
+            Assert.Equal("LOG IND", ByTestId("nav-login").Text);
+            Assert.False(ExistsNow(By.CssSelector("[data-testid='nav-logout']")));
+        }
 
-            Assert.DoesNotContain("LOGIN", pageText);
-            Assert.DoesNotContain("LOG IND", pageText);
-            Assert.DoesNotContain("LOG UD", pageText);
-            Assert.DoesNotContain("LOGOUT", pageText);
+        [Fact]
+        public void LoginButton_NavigatesToLogin()
+        {
+            GoTo("/");
+
+            ByTestId("nav-login").Click();
+
+            Assert.True(ByTestId("login-form").Displayed);
+            Assert.EndsWith("/login", Driver.Url);
         }
     }
 }

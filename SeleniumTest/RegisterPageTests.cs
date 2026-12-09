@@ -45,6 +45,9 @@ namespace SeleniumTest
             Assert.Equal(username, ByTestId("profile-username").Text);
             Assert.EndsWith("/" + username, Driver.Url);
             Assert.Equal("Iron Hammer", ByTestId("profile-truck").Text);
+
+            // Ny spiller er logget ind med det samme
+            Assert.NotNull(ByTestId("nav-logout"));
         }
 
         [Fact]
