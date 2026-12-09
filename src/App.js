@@ -7,13 +7,12 @@ import { RegisterPage } from './pages/RegisterPage.js';
 import { ProfilePage } from './pages/ProfilePage.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { LeaderboardPage } from './pages/LeaderboardPage.js';
-import { StatisticsPage } from './pages/StatisticsPage.js';
 import { MatchCreatePage } from './pages/MatchCreatePage.js';
 import { MatchPage } from './pages/MatchPage.js';
 
 createApp({
   components: {
-    NavBar, LandingPage, RegisterPage, ProfilePage, LoginPage, LeaderboardPage, StatisticsPage,
+    NavBar, LandingPage, RegisterPage, ProfilePage, LoginPage, LeaderboardPage,
     MatchCreatePage, MatchPage,
   },
 
@@ -25,7 +24,7 @@ createApp({
   },
 
   mounted() {
-    document.title = this.route.page === 'statistics' ? `Spillerstatistik | ${this.appName}` : this.appName;
+    document.title = this.appName;
   },
 
   template: `
@@ -35,7 +34,6 @@ createApp({
       <RegisterPage v-else-if="route.page === 'register'" />
       <LoginPage v-else-if="route.page === 'login'" />
       <LeaderboardPage v-else-if="route.page === 'leaderboard'" />
-      <StatisticsPage v-else-if="route.page === 'statistics'" :username="route.username" />
       <MatchCreatePage v-else-if="route.page === 'matchCreate'" />
       <MatchPage v-else-if="route.page === 'matchLive'" :match-id="route.matchId" />
       <ProfilePage v-else :username="route.username" />

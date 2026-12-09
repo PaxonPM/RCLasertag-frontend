@@ -23,7 +23,7 @@ src/
   router.js           URL -> side
   utils.js            Formatering
   components/         NavBar (inkl. log ind/ud), TruckIllustration, Avatar, AvatarPicker, ReadyButtons
-  pages/              LandingPage, RegisterPage, LoginPage, ProfilePage, LeaderboardPage, StatisticsPage,
+  pages/              LandingPage, RegisterPage, LoginPage, ProfilePage, LeaderboardPage,
                       MatchCreatePage, MatchPage
 tools/spa-server.py   Webserver med fallback til index.html
 SeleniumTest/         xUnit + Selenium end-to-end tests
