@@ -12,13 +12,24 @@ namespace SeleniumTest
             _api = api;
         }
 
+        // Indstillingerne vises kun på din egen profil, så testene logger ind først.
+        // Login sender videre til spillerens profil.
+        private void Login(string username, string password)
+        {
+            GoTo("/login");
+            ByTestId("input-login-username").SendKeys(username);
+            ByTestId("input-login-password").SendKeys(password);
+            ByTestId("submit-login").Click();
+            ByTestId("profile-own-badge"); // vent på egen profil
+        }
+
         // Hver test får sin egen spiller, så navneskift ikke ødelægger andre tests
         private string CreatePlayerAndOpenSettings()
         {
             var username = "Pilot" + Guid.NewGuid().ToString("N")[..6];
             _api.CreatePlayer(username);
 
-            GoTo("/" + username);
+            Login(username, MockApiFixture.DefaultPassword);
             ByTestId("profile-settings-toggle").Click();
             return username;
         }
@@ -41,10 +52,19 @@ namespace SeleniumTest
         }
 
         [Fact]
+        public void Settings_OtherPlayersProfile_AreNotShown()
+        {
+            Login("frederik", MockApiFixture.SeedPassword);
+            GoTo("/dustqueen");
+            ByTestId("profile-username"); // vent på at profilen er indlæst
+
+            Assert.False(ExistsNow(By.CssSelector("[data-testid='profile-settings-toggle']")));
+        }
+
+        [Fact]
         public void Settings_AreHiddenUntilToggled()
         {
-            GoTo("/frederik");
-            ByTestId("profile-username"); // vent på at profilen er indlæst
+            Login("frederik", MockApiFixture.SeedPassword);
 
             Assert.False(ExistsNow(By.CssSelector("[data-testid='profile-settings']")));
             ByTestId("profile-settings-toggle").Click();
@@ -63,9 +83,10 @@ namespace SeleniumTest
             Assert.Equal(newUsername, ByTestId("profile-username").Text);
             Assert.EndsWith("/" + newUsername, Driver.Url);
 
-            // Den nye URL virker også efter genindlæsning
+            // Den nye URL virker også efter genindlæsning, og man er stadig logget ind som sig selv
             Driver.Navigate().Refresh();
             Assert.Equal(newUsername, ByTestId("profile-username").Text);
+            Assert.NotNull(ByTestId("profile-own-badge"));
         }
 
         [Fact]

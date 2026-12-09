@@ -1,7 +1,12 @@
 import { api, toFormErrors } from '../api.js';
-import { formatNumber, formatDate } from '../utils.js';
+import { getSession, setSession, isMe } from '../auth.js';
+import { formatDate } from '../utils.js';
+import { PlayerStats } from '../components/PlayerStats.js';
+import { Avatar } from '../components/Avatar.js';
+import { AvatarPicker } from '../components/AvatarPicker.js';
 
 export const ProfilePage = {
+  components: { PlayerStats, Avatar, AvatarPicker },
   props: { username: { type: String, required: true } },
 
   data() {
@@ -9,7 +14,14 @@ export const ProfilePage = {
       state: 'loading', // loading | found | notFound | error
       player: null,
       origin: window.location.origin,
+      session: getSession(),
+      // Skift af ikon (kun på egen profil)
+      avatars: [],
+      choosingAvatar: false,
+      savingAvatar: false,
+      avatarError: '',
 
+      // Kontoindstillinger (kun på egen profil)
       showSettings: false,
 
       // Skift brugernavn
@@ -28,6 +40,13 @@ export const ProfilePage = {
     };
   },
 
+  computed: {
+    // Den indloggede spiller ser sin egen profil -> vis også private oplysninger
+    isOwnProfile() {
+      return this.player !== null && isMe(this.player.username);
+    },
+  },
+
   async mounted() {
     try {
       this.player = await api.getPlayer(this.username);
@@ -38,7 +57,6 @@ export const ProfilePage = {
   },
 
   methods: {
-    formatNumber,
     formatDate,
 
     toggleSettings() {
@@ -59,6 +77,11 @@ export const ProfilePage = {
           this.usernameForm.newUsername,
           this.usernameForm.currentPassword,
         );
+
+        // Hold login-sessionen i takt med det nye navn, så "MIN PROFIL" og
+        // egen-profil-visningen stadig virker
+        this.session = { ...this.session, username: this.player.username };
+        setSession(this.session);
 
         // Profilens URL er brugernavnet, så opdatér adresselinjen uden at genindlæse siden
         window.history.replaceState(null, '', '/' + encodeURIComponent(this.player.username));
@@ -101,6 +124,41 @@ export const ProfilePage = {
         this.savingPassword = false;
       }
     },
+
+    // Åbner ikon-vælgeren og henter de 8 ikoner første gang
+    async toggleAvatarPicker() {
+      this.avatarError = '';
+      this.choosingAvatar = !this.choosingAvatar;
+      if (!this.choosingAvatar || this.avatars.length) return;
+
+      try {
+        this.avatars = await api.getAvatars();
+      } catch {
+        this.choosingAvatar = false;
+        this.avatarError = "Kunne ikke hente ikonerne fra API'en";
+      }
+    },
+
+    // Et klik på et ikon gemmer det med det samme
+    async chooseAvatar(avatar) {
+      if (avatar === this.player.avatar) {
+        this.choosingAvatar = false;
+        return;
+      }
+
+      this.avatarError = '';
+      this.savingAvatar = true;
+      try {
+        this.player = await api.setAvatar(this.player.username, this.session.token, avatar);
+        this.choosingAvatar = false;
+      } catch (e) {
+        if (e.status === 401) this.avatarError = 'Din session er udløbet. Log ind igen for at skifte ikon.';
+        else if (e.status === 0) this.avatarError = "Kunne ikke kontakte API'en";
+        else this.avatarError = 'Kunne ikke gemme ikonet. Prøv igen.';
+      } finally {
+        this.savingAvatar = false;
+      }
+    },
   },
 
   template: `
@@ -108,17 +166,26 @@ export const ProfilePage = {
       <p v-if="state === 'loading'" class="muted">Indlæser...</p>
 
       <template v-if="state === 'found'">
-        <p class="eyebrow">PILOT PROFILE</p>
-        <h1 class="display small" data-testid="profile-username">{{ player.username }}</h1>
+        <p class="eyebrow">PILOT PROFILE <span v-if="isOwnProfile" class="badge" data-testid="profile-own-badge">DIN PROFIL</span></p>
+        <div class="profile-head">
+          <Avatar :id="player.avatar" size="xl" data-testid="profile-avatar" />
+          <div class="profile-head-text">
+            <h1 class="display small" data-testid="profile-username">{{ player.username }}</h1>
+            <button v-if="isOwnProfile" type="button" class="btn-link" @click="toggleAvatarPicker"
+                    :aria-expanded="choosingAvatar ? 'true' : 'false'" data-testid="change-avatar">
+              {{ choosingAvatar ? 'LUK' : 'SKIFT IKON' }}
+            </button>
+          </div>
+        </div>
         <p class="muted">Profil-URL: <a :href="'/' + player.username">{{ origin }}/{{ player.username }}</a></p>
-        <div class="actions compact">
+        <div v-if="isOwnProfile" class="actions compact">
           <a class="btn btn-primary btn-sm" :href="'/match?from=' + encodeURIComponent(player.username)" data-testid="profile-challenge">UDFORDR EN SPILLER &rarr;</a>
           <button type="button" class="btn btn-outline btn-sm" @click="toggleSettings" data-testid="profile-settings-toggle">
             {{ showSettings ? 'LUK INDSTILLINGER' : 'KONTOINDSTILLINGER' }}
           </button>
         </div>
 
-        <div v-if="showSettings" data-testid="profile-settings">
+        <div v-if="isOwnProfile && showSettings" data-testid="profile-settings">
           <form @submit.prevent="changeUsername" class="form-card" data-testid="username-form">
             <h3>Skift brugernavn</h3>
             <label for="new-username">Nyt brugernavn</label>
@@ -156,6 +223,18 @@ export const ProfilePage = {
           </form>
         </div>
 
+        <div class="form-card" v-if="isOwnProfile && choosingAvatar" data-testid="avatar-panel">
+          <h3>Vælg dit ikon</h3>
+          <AvatarPicker :modelValue="player.avatar" :avatars="avatars" :disabled="savingAvatar" @update:modelValue="chooseAvatar" />
+        </div>
+        <p v-if="avatarError" class="error" role="alert" data-testid="avatar-error">{{ avatarError }}</p>
+
+        <div class="form-card" v-if="isOwnProfile" data-testid="profile-account">
+          <h3>Konto</h3>
+          <p><b>Email:</b> <span data-testid="profile-email">{{ session.email }}</span></p>
+          <p class="muted">Kun du kan se disse oplysninger.</p>
+        </div>
+
         <div class="form-card">
           <h3>Truck</h3>
           <p data-testid="profile-truck">{{ player.truckName }}</p>
@@ -164,13 +243,8 @@ export const ProfilePage = {
 
         <div class="form-card">
           <h3>Statistik</h3>
-          <div class="stats">
-            <div class="stat"><b data-testid="profile-score">{{ formatNumber(player.score) }}</b>Score</div>
-            <div class="stat"><b>{{ player.matchesPlayed }}</b>Kampe</div>
-            <div class="stat"><b>{{ Math.round(player.winRate) }}%</b>Win rate</div>
-            <div class="stat"><b>{{ player.wins }} / {{ player.losses }}</b>Sejre / nederlag</div>
-            <div class="stat"><b>{{ formatNumber(player.hitsLanded) }}</b>Hits</div>
-          </div>
+          <PlayerStats :stats="player" />
+          <p><a :href="'/statistics.html?username=' + encodeURIComponent(player.username)">Se detaljeret statistik</a></p>
         </div>
       </template>
 
