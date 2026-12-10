@@ -32,7 +32,6 @@ namespace SeleniumTest
         protected IWebElement ByTestId(string testId) =>
             Driver.FindElement(By.CssSelector($"[data-testid='{testId}']"));
 
-        /// <summary>Tjekker om et element findes lige nu, uden at vente.</summary>
         protected bool ExistsNow(By by)
         {
             var timeouts = Driver.Manage().Timeouts();

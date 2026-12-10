@@ -15,23 +15,20 @@ export const ProfilePage = {
       player: null,
       origin: window.location.origin,
       session: getSession(),
-      // Skift af ikon (kun på egen profil)
+
       avatars: [],
       choosingAvatar: false,
       savingAvatar: false,
       avatarError: '',
 
-      // Kontoindstillinger (kun på egen profil)
       showSettings: false,
 
-      // Skift brugernavn
       usernameForm: { newUsername: '', currentPassword: '' },
       usernameErrors: {},
       usernameError: '',
       usernameSuccess: '',
       savingUsername: false,
 
-      // Skift password
       passwordForm: { currentPassword: '', newPassword: '', confirmPassword: '' },
       passwordErrors: {},
       passwordError: '',
@@ -46,7 +43,6 @@ export const ProfilePage = {
   },
 
   computed: {
-    // Den indloggede spiller ser sin egen profil -> vis også private oplysninger
     isOwnProfile() {
       return this.player !== null && isMe(this.player.username);
     },
@@ -81,19 +77,15 @@ export const ProfilePage = {
       this.savingUsername = true;
 
       try {
-        // Brug player.username (ikke prop'en), så det også virker efter et tidligere navneskift
         this.player = await api.changeUsername(
           this.player.username,
           this.usernameForm.newUsername,
           this.usernameForm.currentPassword,
         );
 
-        // Hold login-sessionen i takt med det nye navn, så "MIN PROFIL" og
-        // egen-profil-visningen stadig virker
         this.session = { ...this.session, username: this.player.username };
         setSession(this.session);
 
-        // Profilens URL er brugernavnet, så opdatér adresselinjen uden at genindlæse siden
         window.history.replaceState(null, '', '/' + encodeURIComponent(this.player.username));
         this.usernameForm.currentPassword = '';
         this.usernameSuccess = 'Brugernavnet er ændret';
@@ -111,7 +103,6 @@ export const ProfilePage = {
       this.passwordError = '';
       this.passwordSuccess = '';
 
-      // Tjekkes kun i frontenden - API'en får kun det nye password én gang
       if (this.passwordForm.newPassword !== this.passwordForm.confirmPassword) {
         this.passwordErrors = { confirmpassword: 'De to passwords er ikke ens' };
         return;
@@ -153,7 +144,6 @@ export const ProfilePage = {
       }
     },
 
-    // Åbner ikon-vælgeren og henter de 8 ikoner første gang
     async toggleAvatarPicker() {
       this.avatarError = '';
       this.choosingAvatar = !this.choosingAvatar;
@@ -167,7 +157,6 @@ export const ProfilePage = {
       }
     },
 
-    // Et klik på et ikon gemmer det med det samme
     async chooseAvatar(avatar) {
       if (avatar === this.player.avatar) {
         this.choosingAvatar = false;
@@ -271,7 +260,6 @@ export const ProfilePage = {
 
         <div class="form-card" data-testid="profile-stats">
           <h3>Statistik</h3>
-          <!-- Egen profil: alt. Andre: kun sejre/nederlag, kampe og sejrsprocent -->
           <PlayerStats :stats="player" :mode="isOwnProfile ? 'detailed' : 'public'" />
           <p v-if="player.matchesPlayed === 0" class="muted">Ingen kampe spillet endnu.</p>
           <p v-if="isOwnProfile" class="muted">Kun du kan se den detaljerede statistik.</p>

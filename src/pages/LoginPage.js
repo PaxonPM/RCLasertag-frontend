@@ -11,7 +11,6 @@ export const LoginPage = {
   },
 
   mounted() {
-    // Allerede logget ind -> direkte til egen profil
     const session = getSession();
     if (session) {
       window.location.replace('/' + encodeURIComponent(session.username));
