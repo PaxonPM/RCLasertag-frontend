@@ -1,9 +1,4 @@
-// De 8 profilikoner. Id'erne skal matche Player.AvailableAvatars i API'en
-// (GET /api/avatars bestemmer hvilke ikoner der kan vælges).
-//
-// Ikonerne er faste SVG'er tegnet her - der kan ikke uploades egne billeder.
-// 'svg' er indholdet i et 48x48 viewBox. fg-farven bruges via currentColor, og
-// "cut"-elementer udstanses med baggrundsfarven (var(--av-bg)).
+// Id'erne skal matche Player.AvailableAvatars i API'en. svg'erne er 48x48.
 const cut = 'fill="var(--av-bg)"';
 
 export const AVATARS = {
@@ -74,7 +69,6 @@ export const AVATARS = {
   },
 };
 
-// Ukendte id'er (fx hvis API'en får et nyt ikon før frontenden) falder tilbage til det første
 export const DEFAULT_AVATAR = 'flame';
 
 export const getAvatar = (id) => AVATARS[id] ?? AVATARS[DEFAULT_AVATAR];

@@ -1,6 +1,6 @@
 import { config } from './config.js';
 
-// Fejl fra API'en. status = 0 betyder at API'en ikke kunne nås.
+// status 0 = API'en kunne ikke nås
 export class ApiError extends Error {
   constructor(status, data) {
     super(`API-fejl (${status})`);
@@ -29,9 +29,7 @@ export const api = {
   getPlayers: () => request('/players'),
   getPlayer: (username) => request(`/players/${encodeURIComponent(username)}`),
   getTrucks: () => request('/trucks'),
-  // De 8 ikoner man kan vælge imellem, fx ["flame", "bolt", ...]
   getAvatars: () => request('/avatars'),
-  // Tilfældig joke til forsiden: { joke }. API'en henter den fra API Ninjas.
   getJoke: () => request('/jokes'),
   registerPlayer: (player) =>
     request('/players', {
@@ -58,14 +56,12 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ currentPassword, newPassword }),
     }),
-  // Svarer { token, username, email }, eller 401 ved forkert brugernavn/adgangskode
   login: (username, password) =>
     request('/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
     }),
-  // Skifter eget ikon. Svarer den opdaterede profil, 401 uden login, 403 på andres profil
   setAvatar: (username, token, avatar) =>
     request(`/players/${encodeURIComponent(username)}/avatar`, {
       method: 'PUT',
@@ -79,9 +75,6 @@ export const api = {
     }),
 };
 
-// Oversætter en ApiError til beskeder i en formular.
-// fields = feltnavne i lowercase, fx ['username', 'password'].
-// Returnerer { errors: { felt: besked }, error: generel besked }
 export function toFormErrors(e, fields) {
   const errors = {};
   let error = '';
@@ -89,17 +82,13 @@ export function toFormErrors(e, fields) {
 
   if (e.status === 0) {
     error = "Kunne ikke kontakte API'en";
-  }
-  // 400 fra [ApiController]-validering: { errors: { Username: ["..."] } }
-  else if (data?.errors) {
+  } else if (data?.errors) {
     for (const [key, messages] of Object.entries(data.errors)) {
       const field = key.toLowerCase().replace(/^\$\.?/, '');
       if (fields.includes(field)) errors[field] = messages[0];
       else error = messages[0];
     }
-  }
-  // 401 / 409 / 400 med en tekstbesked, fx "Forkert password"
-  else if (typeof data === 'string' && data.length > 0) {
+  } else if (typeof data === 'string' && data.length > 0) {
     error = data;
   } else {
     error = 'Noget gik galt. Prøv igen.';

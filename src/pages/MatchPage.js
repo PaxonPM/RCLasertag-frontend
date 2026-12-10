@@ -2,8 +2,6 @@ import { api } from '../api.js';
 
 const POLL_MS = 500;
 
-// Live-visning af en kamp. Henter kampen fra API'en hvert halve sekund,
-// så HP følger med det der sker på Raspberry Pi'erne.
 export const MatchPage = {
   props: { matchId: { type: Number, required: true } },
 
@@ -52,7 +50,6 @@ export const MatchPage = {
         if (this.isOver) clearInterval(this.timer);
       } catch (e) {
         if (this.state === 'found') {
-          // Vi havde kampen, men mistede forbindelsen - prøv igen ved næste poll
           this.connectionLost = true;
         } else {
           this.state = e.status === 404 ? 'notFound' : 'error';
