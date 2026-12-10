@@ -1,9 +1,8 @@
 import { api } from '../api.js';
 
-// Formular: dit brugernavn + modstanderens brugernavn -> opretter kampen
 export const MatchCreatePage = {
   data() {
-    // /match?from=frederik udfylder dit brugernavn (bruges af knappen på profilen)
+    // ?from=navn kommer fra knappen på profilen
     const from = new URLSearchParams(window.location.search).get('from') ?? '';
     return {
       form: { inviter: from, opponent: '' },
@@ -27,7 +26,6 @@ export const MatchCreatePage = {
         window.location.href = '/match/' + match.id;
       } catch (e) {
         if (e.status === 0) this.error = "Kunne ikke kontakte API'en";
-        // 404 "Spilleren ... findes ikke" / 400 "Du kan ikke spille mod dig selv"
         else if (typeof e.data === 'string' && e.data.length > 0) this.error = e.data;
         else this.error = 'Noget gik galt. Prøv igen.';
       } finally {

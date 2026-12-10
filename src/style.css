@@ -72,7 +72,7 @@ main.container { padding-top: 56px; padding-bottom: 80px; }
 .btn-outline { background: rgba(255, 255, 255, .2); border-color: var(--dark); color: var(--dark); }
 .btn-outline:hover { background: rgba(255, 255, 255, .45); }
 .btn-sm { padding: 10px 22px; font-size: .9rem; }
-/* Som .btn-outline, men til den mørke topbar (samme lyse farve som logoet) */
+/* Til den mørke topbar */
 .btn-outline-light { background: transparent; border-color: #f3e3d1; color: #f3e3d1; }
 .btn-outline-light:hover { background: rgba(243, 227, 209, .12); }
 .btn:disabled { opacity: .6; cursor: default; }
@@ -108,7 +108,7 @@ main.container { padding-top: 56px; padding-bottom: 80px; }
 .hp-text { font-size: .7rem; font-weight: 600; }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
 
-/* US14: tilfældig joke på forsiden */
+/* Joke */
 .joke-card {
     margin-top: 28px; max-width: 560px;
     background: var(--card); backdrop-filter: blur(6px);
@@ -190,7 +190,7 @@ form .btn { margin-top: 24px; }
 .avatar-lg { width: 84px; height: 84px; }
 .avatar-xl { width: 120px; height: 120px; }
 
-/* Vælg ikon: gitter af runde ikoner, det valgte får en orange ring (som profilvalget på Netflix) */
+/* Ikon-vælger */
 .avatar-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 10px; margin-top: 10px; }
 .avatar-option { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 2px; margin: 0; background: transparent; border: 0; border-radius: 12px; font: inherit; color: var(--muted); cursor: pointer; }
 .avatar-option .avatar { transition: transform .12s ease, box-shadow .12s ease; }

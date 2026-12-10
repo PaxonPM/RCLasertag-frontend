@@ -1,11 +1,3 @@
-// Simpel "router" baseret på URL'en:
-//   /           -> landing page
-//   /register   -> registrering
-//   /login      -> log ind
-//   /leaderboard -> leaderboard
-//   /match       -> opret kamp
-//   /match/{id}  -> live kamp
-//   /{navn}     -> spillerprofil
 export function getRoute() {
   const path = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ''));
 
