@@ -28,18 +28,18 @@ export const LeaderboardPage = {
 
   template: `
     <section class="narrow" aria-labelledby="leaderboard-title">
-      <h1 id="leaderboard-title" class="display small">Leaderboard</h1>
+      <h1 id="leaderboard-title" class="display small">Rangliste</h1>
       <p v-if="state === 'loading'" class="muted" role="status">Indlæser...</p>
       <p v-else-if="state === 'error'" class="error" role="alert" data-testid="leaderboard-error">
-        Kunne ikke hente leaderboardet fra API'en
+        Kunne ikke hente ranglisten fra API'en
       </p>
       <div v-else class="form-card">
         <table class="leaderboard-table" aria-labelledby="leaderboard-title" data-testid="leaderboard-table">
           <thead>
             <tr>
               <th scope="col">#</th>
-              <th scope="col">Player</th>
-              <th scope="col">Wins / Losses</th>
+              <th scope="col">Spiller</th>
+              <th scope="col">Sejre / nederlag</th>
             </tr>
           </thead>
           <tbody>

@@ -1,5 +1,14 @@
+// Et løst % (fx /100%) kan ikke afkodes. Så bruges stien, som den er.
+function decodePath(path) {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
 export function getRoute() {
-  const path = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ''));
+  const path = decodePath(window.location.pathname.replace(/^\/+|\/+$/g, ''));
 
   const matchLive = path.match(/^match\/(\d+)$/i);
   if (matchLive) return { page: 'matchLive', matchId: Number(matchLive[1]) };

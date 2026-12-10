@@ -1,7 +1,9 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace SeleniumTest
 {
@@ -20,6 +22,12 @@ namespace SeleniumTest
 
         // Samme 8 ikoner som Player.AvailableAvatars i den rigtige API
         public static readonly string[] Avatars = ["flame", "bolt", "skull", "crown", "wrench", "target", "tire", "cactus"];
+
+        // Samme som Player.ReservedUsernames i den rigtige API
+        private static readonly string[] ReservedUsernames =
+            ["register", "login", "leaderboard", "about", "home", "index", "api", "match"];
+
+        private const string UsernameRule = "Brugernavn skal være 3-20 tegn og må kun indeholde bogstaver, tal, _ og -";
 
         // Samme som seed-spillerne i den rigtige API
         public const string SeedPassword = "torque123";
@@ -175,12 +183,18 @@ namespace SeleniumTest
                 }
                 else if (method == "POST" && path == "/api/auth/logout")
                 {
+                    lock (_lock) _tokens.Remove(BearerToken(request));
                     response.StatusCode = 204;
                 }
                 else
                 {
                     response.StatusCode = 404;
                 }
+            }
+            catch (Exception e) when (e is not HttpListenerException)
+            {
+                // Ellers ligner en fejl i mocken et tomt 200-svar
+                WriteText(response, 500, e.ToString());
             }
             finally
             {
@@ -190,51 +204,70 @@ namespace SeleniumTest
 
         private void HandleRegister(HttpListenerRequest request, HttpListenerResponse response)
         {
-            using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
-            var body = JsonSerializer.Deserialize<RegisterRequest>(reader.ReadToEnd(), JsonOptions);
+            var body = ReadBody<RegisterRequest>(request);
+            var username = body?.Username ?? "";
+            var email = body?.Email ?? "";
+            var password = body?.Password ?? "";
+            var truckName = body?.TruckName ?? "";
 
-            // Samme format som [ApiController]-validering i den rigtige API
-            if (body == null || body.Username.Length < 3 || body.Username.Length > 20)
+            if (!IsValidUsername(username))
             {
-                WriteJson(response, 400, new
-                {
-                    errors = new Dictionary<string, string[]>
-                    {
-                        ["Username"] = ["Brugernavn skal være 3-20 tegn og må kun indeholde bogstaver, tal, _ og -"]
-                    }
-                });
+                WriteValidationError(response, "Username", UsernameRule);
                 return;
             }
 
-            if (body.Password == null || body.Password.Length < 6)
+            if (!new EmailAddressAttribute().IsValid(email))
             {
-                WriteJson(response, 400, new
-                {
-                    errors = new Dictionary<string, string[]>
-                    {
-                        ["Password"] = ["Adgangskoden skal være mindst 6 tegn"]
-                    }
-                });
+                WriteValidationError(response, "Email", "Ugyldig email");
+                return;
+            }
+
+            if (password.Length is < 6 or > 100)
+            {
+                WriteValidationError(response, "Password", "Password skal være mindst 6 tegn");
+                return;
+            }
+
+            if (truckName == "")
+            {
+                WriteValidationError(response, "TruckName", "Vælg en truck");
+                return;
+            }
+
+            if (IsReserved(username))
+            {
+                WriteText(response, 400, "Det brugernavn er reserveret");
+                return;
+            }
+
+            if (!Trucks.Contains(truckName))
+            {
+                WriteText(response, 400, "Ukendt truck");
+                return;
+            }
+
+            if (body!.Avatar != null && !Avatars.Contains(body.Avatar))
+            {
+                WriteText(response, 400, "Ukendt ikon");
                 return;
             }
 
             MockPlayer player;
             lock (_lock)
             {
-                if (FindPlayer(body.Username) != null)
+                if (FindPlayer(username) != null)
                 {
                     WriteText(response, 409, "Brugernavnet er allerede taget");
                     return;
                 }
 
-                                if (body.Avatar != null && !Avatars.Contains(body.Avatar))
+                if (_players.Any(p => p.Email.Equals(email, StringComparison.OrdinalIgnoreCase)))
                 {
-                    WriteText(response, 400, "Ukendt ikon");
+                    WriteText(response, 409, "Der findes allerede en spiller med den email");
                     return;
                 }
 
-                player = new MockPlayer(body.Username, body.Email, body.Password, body.TruckName, 0, 0, 0,
-                    body.Avatar ?? Avatars[0]);
+                player = new MockPlayer(username, email, password, truckName, 0, 0, 0, body.Avatar ?? Avatars[0]);
                 _players.Add(player);
             }
 
@@ -267,6 +300,10 @@ namespace SeleniumTest
                     WriteText(response, 400, "Du kan ikke spille mod dig selv");
                     return;
                 }
+
+                // Kun én aktiv kamp ad gangen
+                foreach (var old in _matches.Where(m => m.IsActive))
+                    old.Status = "Cancelled";
 
                 var match = new MockMatch(_matches.Count + 1, inviter, opponent);
                 _matches.Add(match);
@@ -317,9 +354,7 @@ namespace SeleniumTest
         {
             using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
             var body = JsonSerializer.Deserialize<SetAvatarRequest>(reader.ReadToEnd(), JsonOptions);
-
-            var header = request.Headers["Authorization"] ?? "";
-            var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header["Bearer ".Length..].Trim() : "";
+            var token = BearerToken(request);
 
             var username = Uri.UnescapeDataString(path["/api/players/".Length..^"/avatar".Length]);
 
@@ -354,9 +389,9 @@ namespace SeleniumTest
             var body = ReadBody<ChangeUsernameRequest>(request);
             var newUsername = body?.NewUsername ?? "";
 
-            if (!System.Text.RegularExpressions.Regex.IsMatch(newUsername, "^[a-zA-Z0-9_-]{3,20}$"))
+            if (!IsValidUsername(newUsername))
             {
-                WriteValidationError(response, "NewUsername", "Brugernavn skal være 3-20 tegn og må kun indeholde bogstaver, tal, _ og -");
+                WriteValidationError(response, "NewUsername", UsernameRule);
                 return;
             }
 
@@ -369,6 +404,12 @@ namespace SeleniumTest
                 if (player.Password != body!.CurrentPassword)
                 {
                     WriteText(response, 401, "Forkert password");
+                    return;
+                }
+
+                if (IsReserved(newUsername))
+                {
+                    WriteText(response, 400, "Det brugernavn er reserveret");
                     return;
                 }
 
@@ -417,6 +458,7 @@ namespace SeleniumTest
                 }
 
                 _players[index] = _players[index] with { Password = body.NewPassword };
+                RemoveTokens(username, exceptToken: BearerToken(request));
                 response.StatusCode = 204;
             }
         }
@@ -439,8 +481,7 @@ namespace SeleniumTest
         // 400 hvis målet er en administrator. Fjernede spillere mister også deres logins.
         private void HandleRemovePlayer(string username, HttpListenerRequest request, HttpListenerResponse response)
         {
-            var header = request.Headers["Authorization"] ?? "";
-            var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header["Bearer ".Length..].Trim() : "";
+            var token = BearerToken(request);
 
             lock (_lock)
             {
@@ -471,12 +512,36 @@ namespace SeleniumTest
                 }
 
                 _players.Remove(target);
-                foreach (var staleToken in _tokens.Where(t => t.Value.Equals(target.Username, StringComparison.OrdinalIgnoreCase)).Select(t => t.Key).ToList())
-                    _tokens.Remove(staleToken);
+                RemoveTokens(target.Username);
 
                 response.StatusCode = 204;
             }
         }
+
+        /// <summary>Gør alle spillerens logins ugyldige, som når de udløber i den rigtige API.</summary>
+        public void ExpireLogins(string username)
+        {
+            lock (_lock) RemoveTokens(username);
+        }
+
+        // Skal kaldes med _lock holdt
+        private void RemoveTokens(string username, string? exceptToken = null)
+        {
+            foreach (var token in _tokens.Where(t => t.Key != exceptToken && t.Value.Equals(username, StringComparison.OrdinalIgnoreCase)).Select(t => t.Key).ToList())
+                _tokens.Remove(token);
+        }
+
+        private static string BearerToken(HttpListenerRequest request)
+        {
+            var header = request.Headers["Authorization"] ?? "";
+            return header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header["Bearer ".Length..].Trim() : "";
+        }
+
+        private static bool IsValidUsername(string username) =>
+            Regex.IsMatch(username, "^[a-zA-Z0-9_-]{3,20}$");
+
+        private static bool IsReserved(string username) =>
+            ReservedUsernames.Contains(username, StringComparer.OrdinalIgnoreCase);
 
         private static T? ReadBody<T>(HttpListenerRequest request)
         {
@@ -513,7 +578,7 @@ namespace SeleniumTest
             _listener.Close();
         }
 
-        private record RegisterRequest(string Username, string Email, string? Password, string TruckName, string? Avatar);
+        private record RegisterRequest(string? Username, string? Email, string? Password, string? TruckName, string? Avatar);
 
         private record CreateMatchRequest(string? InviterUsername, string? OpponentUsername);
 
@@ -524,6 +589,8 @@ namespace SeleniumTest
             public int Hp1 { get; set; } = 10;
             public int Hp2 { get; set; } = 10;
             public string? Winner { get; set; }
+
+            public bool IsActive => Status is not ("Finished" or "Cancelled");
 
             public object ToDto() => new
             {

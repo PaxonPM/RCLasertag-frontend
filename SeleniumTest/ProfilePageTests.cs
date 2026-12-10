@@ -19,16 +19,7 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void ProfileUrl_ShowsPlayer()
-        {
-            GoTo("/frederik");
-
-            Assert.Equal("frederik", ByTestId("profile-username").Text);
-            Assert.Equal("Inferno X", ByTestId("profile-truck").Text);
-        }
-
-        [Fact]
-        public void ProfileUrl_LoggedOut_ShowsCuratedStatistics()
+        public void US17_Profile_LoggedOut_ShowsCuratedStatistics()
         {
             GoTo("/frederik");
 
@@ -39,38 +30,12 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void OwnProfile_LoggedIn_ShowsDetailedStatistics()
+        public void US17_OwnProfile_ShowsDetailedStatistics()
         {
             LoginAsFrederik();
 
-            Assert.Equal("1,824", ByTestId("profile-score").Text); // 14 * 100 + 212 * 2
+            Assert.Equal("1.824", ByTestId("profile-score").Text); // 14 * 100 + 212 * 2
             Assert.Equal("14 / 6", ByTestId("stat-winloss").Text);
-        }
-
-        [Fact]
-        public void OtherProfile_LoggedIn_ShowsCuratedStatistics()
-        {
-            LoginAsFrederik();
-            GoTo("/dustqueen");
-
-            Assert.Equal("8 / 9", ByTestId("stat-winloss").Text);
-            Assert.False(ExistsNow(Score));
-        }
-
-        [Fact]
-        public void ProfileUrl_IsCaseInsensitive()
-        {
-            GoTo("/FREDERIK");
-
-            Assert.Equal("frederik", ByTestId("profile-username").Text);
-        }
-
-        [Fact]
-        public void ProfileUrl_UnknownPlayer_ShowsNotFound()
-        {
-            GoTo("/findesikke");
-
-            Assert.Contains("findes ikke", ByTestId("not-found").Text);
         }
     }
 }

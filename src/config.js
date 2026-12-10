@@ -1,3 +1,5 @@
+const API_URL = 'https://rclasertag-api-pm1313-anbmfvbfh7cvdgd5.austriaeast-01.azurewebsites.net/api';
+
 // Selenium-testene sætter apiBaseUrl i localStorage så de rammer mock-API'en
 function readApiOverride() {
   try {
@@ -8,6 +10,5 @@ function readApiOverride() {
 }
 
 export const config = {
-  appName: 'TorqueWars',
-  apiBaseUrl: readApiOverride() ?? 'http://localhost:5187/api',
+  apiBaseUrl: readApiOverride() ?? API_URL,
 };

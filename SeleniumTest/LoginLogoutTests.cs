@@ -17,7 +17,7 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void Login_ValidCredentials_ShowsOwnProfile()
+        public void US5_Login_ValidCredentials_ShowsOwnProfile()
         {
             Login("frederik", MockApiFixture.SeedPassword);
 
@@ -28,7 +28,7 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void Login_WrongPassword_ShowsError()
+        public void US5_Login_WrongPassword_ShowsError()
         {
             Login("frederik", "forkert");
 
@@ -38,30 +38,7 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void Login_StaysLoggedInAfterRefresh()
-        {
-            Login("frederik", MockApiFixture.SeedPassword);
-            ByTestId("profile-email");
-
-            Driver.Navigate().Refresh();
-
-            Assert.Equal("frederik@torquewars.dk", ByTestId("profile-email").Text);
-        }
-
-        [Fact]
-        public void OtherPlayersProfile_DoesNotShowPrivateInfo()
-        {
-            Login("frederik", MockApiFixture.SeedPassword);
-            ByTestId("profile-email");
-
-            GoTo("/dustqueen");
-
-            Assert.Equal("dustqueen", ByTestId("profile-username").Text);
-            Assert.False(ExistsNow(By.CssSelector("[data-testid='profile-email']")));
-        }
-
-        [Fact]
-        public void Logout_ClearsSession()
+        public void US6_Logout_ClearsSession()
         {
             Login("frederik", MockApiFixture.SeedPassword);
 

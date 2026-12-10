@@ -126,6 +126,7 @@ main.container { padding-top: 56px; padding-bottom: 80px; }
 .form-card h3 { margin-top: 0; }
 label { display: block; font-weight: 600; margin-top: 16px; }
 input, select { width: 100%; padding: 11px; margin-top: 6px; border: 1px solid #c9a98a; border-radius: 6px; font: inherit; background: #fffaf4; }
+form small { display: block; margin-top: 6px; }
 form .btn { margin-top: 24px; }
 
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
@@ -165,7 +166,7 @@ form .btn { margin-top: 24px; }
 .hp-bar i.high { background: #4f6b3a; }
 .hp-bar i.mid { background: #e0a030; }
 .hp-bar i.low { background: #b3261e; }
-.badge { display: inline-block; margin: 16px 0 0; padding: 4px 12px; border-radius: 4px; background: #4f6b3a; color: #fff; font-weight: 700; letter-spacing: .1em; font-size: .8rem; }
+.winner-badge { display: inline-block; margin: 16px 0 0; padding: 4px 12px; border-radius: 4px; background: #4f6b3a; color: #fff; font-weight: 700; letter-spacing: .1em; font-size: .8rem; }
 .fighter.left { order: 1; }
 .versus { order: 2; text-align: center; font-size: 2rem; font-weight: 800; color: var(--orange-dark); }
 .fighter.right { order: 3; }

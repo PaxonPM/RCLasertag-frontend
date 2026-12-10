@@ -50,10 +50,11 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ newUsername, currentPassword }),
     }),
-  changePassword: (username, currentPassword, newPassword) =>
+  // Logger spilleren ud alle andre steder. Tokenet sendes med, så dette login bliver bevaret
+  changePassword: (username, token, currentPassword, newPassword) =>
     request(`/players/${encodeURIComponent(username)}/password`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ currentPassword, newPassword }),
     }),
   login: (username, password) =>

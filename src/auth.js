@@ -21,6 +21,13 @@ export function clearSession() {
   } catch {}
 }
 
+// Kaldes når API'en svarer 401 på et token. Sessionen skal fjernes først,
+// ellers sender login-siden spilleren tilbage til profilen.
+export function redirectToExpiredLogin() {
+  clearSession();
+  window.location.href = '/login?expired';
+}
+
 export function isMe(username) {
   const session = getSession();
   return !!session && !!username && session.username.toLowerCase() === username.toLowerCase();

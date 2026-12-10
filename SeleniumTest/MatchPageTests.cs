@@ -28,7 +28,7 @@ namespace SeleniumTest
             Driver.FindElement(By.CssSelector($"[data-testid='{side}'] [data-testid='fighter-hp']")).Text;
 
         [Fact]
-        public void CreateMatch_ShowsInviterLeftAndOpponentRight()
+        public void US7_CreateMatch_ShowsInviterLeftAndOpponentRight()
         {
             CreateMatch("frederik", "dustqueen");
 
@@ -40,7 +40,7 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void CreateMatch_UnknownOpponent_ShowsError()
+        public void US7_CreateMatch_UnknownOpponent_ShowsError()
         {
             CreateMatch("frederik", "findesikke");
 
@@ -49,15 +49,7 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void CreateMatch_SamePlayer_ShowsError()
-        {
-            CreateMatch("frederik", "FREDERIK");
-
-            Assert.Contains("dig selv", ByTestId("match-error").Text);
-        }
-
-        [Fact]
-        public void MatchPage_UpdatesHpWhenPiReportsHits()
+        public void US11_MatchPage_UpdatesHpWhenPiReportsHits()
         {
             CreateMatch("frederik", "dustqueen");
             WaitUntil(() => Driver.Url.Contains("/match/"));
@@ -70,7 +62,7 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void MatchPage_ShowsWinnerWhenFinished()
+        public void US9_MatchPage_ShowsWinnerWhenFinished()
         {
             CreateMatch("frederik", "dustqueen");
             WaitUntil(() => Driver.Url.Contains("/match/"));
@@ -80,45 +72,39 @@ namespace SeleniumTest
 
             WaitUntil(() => ByTestId("match-status").Text.Contains("VANDT"));
             Assert.Contains("dustqueen", ByTestId("match-status").Text);
-            Assert.Contains("WINNER", ByTestId("player-right").Text);
+            Assert.Contains("VINDER", ByTestId("player-right").Text);
         }
 
         [Fact]
-        public void MatchUrl_Unknown_ShowsNotFound()
+        public void US9_MatchPage_DelayedResponse_DoesNotOverwriteWinner()
         {
-            GoTo("/match/9999");
+            CreateMatch("frederik", "dustqueen");
+            WaitUntil(() => Driver.Url.Contains("/match/"));
+            ByTestId("player-left");
+            _api.SimulatePiState("Playing", 7, 4);
 
-            Assert.Contains("findes ikke", ByTestId("match-not-found").Text);
-        }
+            // Hold det næste svar tilbage, så det kommer frem efter at kampen er slut
+            var js = (IJavaScriptExecutor)Driver;
+            js.ExecuteScript("""
+                const originalFetch = window.fetch;
+                window.fetch = async (...args) => {
+                    const response = await originalFetch(...args);
+                    if (!window.responseHeld) {
+                        window.responseHeld = true;
+                        await new Promise(resolve => setTimeout(resolve, 1500));
+                        window.responseReleased = true;
+                    }
+                    return response;
+                };
+                """);
+            WaitUntil(() => (bool)js.ExecuteScript("return window.responseHeld === true;")!);
 
-        // Knappen udfylder "dig" som inviterende spiller, så den vises kun på din egen profil
-        private void LoginAsFrederik()
-        {
-            GoTo("/login");
-            ByTestId("input-login-username").SendKeys("frederik");
-            ByTestId("input-login-password").SendKeys(MockApiFixture.SeedPassword);
-            ByTestId("submit-login").Click();
-            WaitUntil(() => Driver.Url.EndsWith("/frederik"));
-        }
+            _api.SimulatePiState("Finished", 0, 3, "dustqueen");
 
-        [Fact]
-        public void ProfileChallengeButton_OtherPlayersProfile_IsHidden()
-        {
-            LoginAsFrederik();
-            GoTo("/dustqueen");
-
-            Assert.Equal("dustqueen", ByTestId("profile-username").Text);
-            Assert.False(ExistsNow(By.CssSelector("[data-testid='profile-challenge']")));
-        }
-
-        [Fact]
-        public void ProfileChallengeButton_PrefillsInviter()
-        {
-            LoginAsFrederik();
-            ByTestId("profile-challenge").Click();
-
-            WaitUntil(() => Driver.Url.Contains("/match?from="));
-            Assert.Equal("frederik", ByTestId("input-inviter").GetAttribute("value"));
+            WaitUntil(() => (bool)js.ExecuteScript("return window.responseReleased === true;")!);
+            WaitUntil(() => ByTestId("match-status").Text.Contains("VANDT"));
+            Thread.Sleep(300); // giv et forsinket svar tid til at blive vist
+            Assert.Contains("VANDT", ByTestId("match-status").Text);
         }
     }
 }

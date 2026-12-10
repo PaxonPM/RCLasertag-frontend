@@ -7,6 +7,7 @@ export const LoginPage = {
       form: { username: '', password: '' },
       saving: false,
       error: '',
+      expired: new URLSearchParams(window.location.search).has('expired'),
     };
   },
 
@@ -42,8 +43,10 @@ export const LoginPage = {
 
   template: `
     <section class="narrow">
-      <p class="eyebrow">WELCOME BACK</p>
-      <h1 class="display small">PILOT <span class="orange">LOGIN</span></h1>
+      <p class="eyebrow">VELKOMMEN TILBAGE</p>
+      <h1 class="display small">LOG <span class="orange">IND</span></h1>
+
+      <p v-if="expired" class="error" role="alert" data-testid="login-expired">Dit login er udløbet. Log ind igen.</p>
 
       <form @submit.prevent="login" class="form-card" data-testid="login-form">
         <label for="login-username">Brugernavn</label>

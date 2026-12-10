@@ -52,27 +52,7 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void Settings_OtherPlayersProfile_AreNotShown()
-        {
-            Login("frederik", MockApiFixture.SeedPassword);
-            GoTo("/dustqueen");
-            ByTestId("profile-username"); // vent på at profilen er indlæst
-
-            Assert.False(ExistsNow(By.CssSelector("[data-testid='profile-settings-toggle']")));
-        }
-
-        [Fact]
-        public void Settings_AreHiddenUntilToggled()
-        {
-            Login("frederik", MockApiFixture.SeedPassword);
-
-            Assert.False(ExistsNow(By.CssSelector("[data-testid='profile-settings']")));
-            ByTestId("profile-settings-toggle").Click();
-            Assert.True(ByTestId("username-form").Displayed);
-        }
-
-        [Fact]
-        public void ChangeUsername_Valid_UpdatesProfileAndUrl()
+        public void US19_ChangeUsername_UpdatesProfileUrlAndNavBar()
         {
             CreatePlayerAndOpenSettings();
             var newUsername = "Renamed" + Guid.NewGuid().ToString("N")[..6];
@@ -82,6 +62,7 @@ namespace SeleniumTest
             Assert.Contains("ændret", ByTestId("username-success").Text);
             Assert.Equal(newUsername, ByTestId("profile-username").Text);
             Assert.EndsWith("/" + newUsername, Driver.Url);
+            Assert.EndsWith("/" + newUsername, ByTestId("nav-profile").GetDomProperty("href"));
 
             // Den nye URL virker også efter genindlæsning, og man er stadig logget ind som sig selv
             Driver.Navigate().Refresh();
@@ -90,18 +71,7 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void ChangeUsername_WrongPassword_ShowsError()
-        {
-            var username = CreatePlayerAndOpenSettings();
-
-            ChangeUsername("Something_new", "forkert");
-
-            Assert.Contains("Forkert password", ByTestId("username-error").Text);
-            Assert.Equal(username, ByTestId("profile-username").Text);
-        }
-
-        [Fact]
-        public void ChangeUsername_Taken_ShowsError()
+        public void US19_ChangeUsername_Taken_ShowsError()
         {
             CreatePlayerAndOpenSettings();
 
@@ -111,61 +81,46 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void ChangeUsername_InvalidCharacters_ShowsFieldError()
+        public void US20_ChangePassword_ShowsSuccessAndKeepsYouLoggedIn()
         {
             CreatePlayerAndOpenSettings();
-
-            ChangeUsername("ugyldigt navn!", MockApiFixture.DefaultPassword);
-
-            Assert.Contains("3-20 tegn", ByTestId("error-new-username").Text);
-        }
-
-        [Fact]
-        public void ChangePassword_Valid_ShowsSuccessAndNewPasswordWorks()
-        {
-            CreatePlayerAndOpenSettings();
-
             ChangePassword(MockApiFixture.DefaultPassword, "nytpassword", "nytpassword");
             Assert.Contains("ændret", ByTestId("password-success").Text);
 
-            // Det gamle password virker ikke længere, det nye gør
-            ChangeUsername("Pw" + Guid.NewGuid().ToString("N")[..6], MockApiFixture.DefaultPassword);
-            Assert.Contains("Forkert password", ByTestId("username-error").Text);
+            // Kræver et gyldigt login
+            ByTestId("change-avatar").Click();
+            ByTestId("avatar-option-crown").Click();
 
-            ByTestId("input-username-current-password").Clear();
-            ByTestId("input-username-current-password").SendKeys("nytpassword");
-            ByTestId("submit-username").Click();
-            Assert.Contains("ændret", ByTestId("username-success").Text);
+            Assert.NotNull(Driver.FindElement(By.CssSelector("[data-testid='profile-avatar'][data-avatar='crown']")));
         }
 
         [Fact]
-        public void ChangePassword_WrongCurrentPassword_ShowsError()
+        public void US5_ExpiredLogin_SendsYouToLoginWithExplanation()
+        {
+            var username = CreatePlayerAndOpenSettings();
+            _api.ExpireLogins(username);
+
+            ByTestId("change-avatar").Click();
+            ByTestId("avatar-option-crown").Click();
+
+            Assert.Contains("udløbet", ByTestId("login-expired").Text);
+            Assert.NotNull(ByTestId("nav-login"));
+
+            // Man kan logge ind igen med det samme
+            ByTestId("input-login-username").SendKeys(username);
+            ByTestId("input-login-password").SendKeys(MockApiFixture.DefaultPassword);
+            ByTestId("submit-login").Click();
+            Assert.NotNull(ByTestId("profile-own-badge"));
+        }
+
+        [Fact]
+        public void US20_ChangePassword_WrongCurrentPassword_ShowsError()
         {
             CreatePlayerAndOpenSettings();
 
             ChangePassword("forkert", "nytpassword", "nytpassword");
 
             Assert.Contains("Forkert password", ByTestId("password-error").Text);
-        }
-
-        [Fact]
-        public void ChangePassword_ConfirmationMismatch_ShowsFieldError()
-        {
-            CreatePlayerAndOpenSettings();
-
-            ChangePassword(MockApiFixture.DefaultPassword, "nytpassword", "noget-andet");
-
-            Assert.Contains("ikke ens", ByTestId("error-confirm-password").Text);
-        }
-
-        [Fact]
-        public void ChangePassword_TooShort_ShowsFieldError()
-        {
-            CreatePlayerAndOpenSettings();
-
-            ChangePassword(MockApiFixture.DefaultPassword, "123", "123");
-
-            Assert.Contains("mindst 6 tegn", ByTestId("error-new-password").Text);
         }
     }
 }

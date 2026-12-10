@@ -20,7 +20,7 @@ export const MatchPage = {
     },
     statusText() {
       switch (this.match?.status) {
-        case 'Waiting': return 'Venter på at begge trykker READY på bilerne';
+        case 'Waiting': return 'Venter på, at begge trykker klar på bilerne';
         case 'Countdown': return '3... 2... 1...';
         case 'Playing': return 'KAMP I GANG';
         case 'Finished': return this.match.winner ? `${this.match.winner} VANDT!` : 'KAMPEN ER SLUT';
@@ -30,30 +30,33 @@ export const MatchPage = {
     },
   },
 
-  async mounted() {
-    await this.load();
-    if (this.state === 'found' && !this.isOver) {
-      this.timer = setInterval(this.load, POLL_MS);
-    }
+  mounted() {
+    this.poll();
   },
 
   unmounted() {
-    clearInterval(this.timer);
+    clearTimeout(this.timer);
   },
 
   methods: {
+    // Venter på svaret før næste kald, så et forsinket svar ikke kan overskrive et nyere
+    async poll() {
+      await this.load();
+      if (this.state === 'found' && !this.isOver) {
+        this.timer = setTimeout(this.poll, POLL_MS);
+      }
+    },
+
     async load() {
       try {
         this.match = await api.getMatch(this.matchId);
         this.state = 'found';
         this.connectionLost = false;
-        if (this.isOver) clearInterval(this.timer);
       } catch (e) {
         if (this.state === 'found') {
           this.connectionLost = true;
         } else {
           this.state = e.status === 404 ? 'notFound' : 'error';
-          clearInterval(this.timer);
         }
       }
     },
@@ -81,7 +84,7 @@ export const MatchPage = {
       <p v-if="state === 'loading'" class="muted">Indlæser kamp...</p>
 
       <template v-if="state === 'found'">
-        <p class="eyebrow">MATCH #{{ match.id }}</p>
+        <p class="eyebrow">KAMP #{{ match.id }}</p>
         <p class="match-status" :class="match.status.toLowerCase()" data-testid="match-status">{{ statusText }}</p>
         <p v-if="connectionLost" class="error" data-testid="match-connection">Mistede forbindelsen til API'en - prøver igen...</p>
 
@@ -98,7 +101,7 @@ export const MatchPage = {
             <p class="fighter-hp" data-testid="fighter-hp">{{ player.hp }}<span> / {{ match.maxHp }} HP</span></p>
             <div class="hp-bar"><i :class="hpClass(player.hp)" :style="{ width: hpPercent(player.hp) + '%' }"></i></div>
 
-            <p v-if="isWinner(player)" class="badge" data-testid="winner-badge">WINNER</p>
+            <p v-if="isWinner(player)" class="winner-badge" data-testid="winner-badge">VINDER</p>
           </div>
 
           <div class="versus">VS</div>
