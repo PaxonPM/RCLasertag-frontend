@@ -1,5 +1,5 @@
 import { api, toFormErrors } from '../api.js';
-import { getSession, setSession, isMe, isAdmin } from '../auth.js';
+import { getSession, setSession, isMe, isAdmin, redirectToExpiredLogin } from '../auth.js';
 import { formatDate } from '../utils.js';
 import { PlayerStats } from '../components/PlayerStats.js';
 import { Avatar } from '../components/Avatar.js';
@@ -114,6 +114,7 @@ export const ProfilePage = {
       try {
         await api.changePassword(
           this.player.username,
+          this.session.token,
           this.passwordForm.currentPassword,
           this.passwordForm.newPassword,
         );
@@ -138,10 +139,14 @@ export const ProfilePage = {
         await api.removePlayer(this.player.username, this.session.token);
         window.location.href = '/leaderboard';
       } catch (e) {
+        if (e.status === 401) {
+          redirectToExpiredLogin();
+          return;
+        }
+
         this.confirmingRemove = false;
         this.removing = false;
-        if (e.status === 401) this.removeError = 'Din session er udløbet. Log ind igen for at fjerne brugeren.';
-        else if (e.status === 404) this.removeError = 'Brugeren findes ikke længere';
+        if (e.status === 404) this.removeError = 'Brugeren findes ikke længere';
         else this.removeError = toFormErrors(e, []).error;
       }
     },
@@ -171,7 +176,7 @@ export const ProfilePage = {
         this.player = await api.setAvatar(this.player.username, this.session.token, avatar);
         this.choosingAvatar = false;
       } catch (e) {
-        if (e.status === 401) this.avatarError = 'Din session er udløbet. Log ind igen for at skifte ikon.';
+        if (e.status === 401) redirectToExpiredLogin();
         else if (e.status === 0) this.avatarError = "Kunne ikke kontakte API'en";
         else this.avatarError = 'Kunne ikke gemme ikonet. Prøv igen.';
       } finally {

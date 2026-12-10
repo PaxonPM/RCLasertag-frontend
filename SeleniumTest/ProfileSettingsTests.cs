@@ -151,6 +151,39 @@ namespace SeleniumTest
         }
 
         [Fact]
+        public void ChangePassword_Valid_KeepsYouLoggedIn()
+        {
+            CreatePlayerAndOpenSettings();
+            ChangePassword(MockApiFixture.DefaultPassword, "nytpassword", "nytpassword");
+            ByTestId("password-success"); // vent på at passwordet er skiftet
+
+            // Kræver et gyldigt login
+            ByTestId("change-avatar").Click();
+            ByTestId("avatar-option-crown").Click();
+
+            Assert.NotNull(Driver.FindElement(By.CssSelector("[data-testid='profile-avatar'][data-avatar='crown']")));
+        }
+
+        [Fact]
+        public void ExpiredLogin_SendsYouToLoginWithExplanation()
+        {
+            var username = CreatePlayerAndOpenSettings();
+            _api.ExpireLogins(username);
+
+            ByTestId("change-avatar").Click();
+            ByTestId("avatar-option-crown").Click();
+
+            Assert.Contains("udløbet", ByTestId("login-expired").Text);
+            Assert.NotNull(ByTestId("nav-login"));
+
+            // Man kan logge ind igen med det samme
+            ByTestId("input-login-username").SendKeys(username);
+            ByTestId("input-login-password").SendKeys(MockApiFixture.DefaultPassword);
+            ByTestId("submit-login").Click();
+            Assert.NotNull(ByTestId("profile-own-badge"));
+        }
+
+        [Fact]
         public void ChangePassword_WrongCurrentPassword_ShowsError()
         {
             CreatePlayerAndOpenSettings();

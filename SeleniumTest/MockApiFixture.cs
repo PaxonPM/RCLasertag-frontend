@@ -458,6 +458,7 @@ namespace SeleniumTest
                 }
 
                 _players[index] = _players[index] with { Password = body.NewPassword };
+                RemoveTokens(username, exceptToken: BearerToken(request));
                 response.StatusCode = 204;
             }
         }
@@ -511,11 +512,23 @@ namespace SeleniumTest
                 }
 
                 _players.Remove(target);
-                foreach (var staleToken in _tokens.Where(t => t.Value.Equals(target.Username, StringComparison.OrdinalIgnoreCase)).Select(t => t.Key).ToList())
-                    _tokens.Remove(staleToken);
+                RemoveTokens(target.Username);
 
                 response.StatusCode = 204;
             }
+        }
+
+        /// <summary>Gør alle spillerens logins ugyldige, som når de udløber i den rigtige API.</summary>
+        public void ExpireLogins(string username)
+        {
+            lock (_lock) RemoveTokens(username);
+        }
+
+        // Skal kaldes med _lock holdt
+        private void RemoveTokens(string username, string? exceptToken = null)
+        {
+            foreach (var token in _tokens.Where(t => t.Key != exceptToken && t.Value.Equals(username, StringComparison.OrdinalIgnoreCase)).Select(t => t.Key).ToList())
+                _tokens.Remove(token);
         }
 
         private static string BearerToken(HttpListenerRequest request)
