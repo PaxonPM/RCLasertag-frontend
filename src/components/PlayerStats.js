@@ -1,7 +1,5 @@
 import { formatNumber } from '../utils.js';
 
-// mode 'public'   -> kort udgave til andre: kampe, sejrsprocent, sejre/nederlag
-// mode 'detailed' -> fuld udgave til spillerens egen profil
 export const PlayerStats = {
   props: {
     stats: { type: Object, required: true },

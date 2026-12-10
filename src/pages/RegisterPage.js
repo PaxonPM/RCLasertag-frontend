@@ -1,4 +1,4 @@
-import { api } from '../api.js';
+import { api, toFormErrors } from '../api.js';
 import { setSession } from '../auth.js';
 import { AvatarPicker } from '../components/AvatarPicker.js';
 
@@ -11,8 +11,8 @@ export const RegisterPage = {
       avatars: [],
       form: { username: '', email: '', password: '', truckName: '', avatar: '' },
       saving: false,
-      errors: {}, // fejl pr. felt
-      error: '',  // generel fejl
+      errors: {},
+      error: '',
       origin: window.location.origin,
     };
   },
@@ -24,11 +24,10 @@ export const RegisterPage = {
       this.error = "Kunne ikke hente trucks fra API'en";
     }
 
-    // Ikonerne er valgfrie: kan de ikke hentes, oprettes spilleren med API'ens standardikon
     try {
       this.avatars = await api.getAvatars();
       this.form.avatar = this.avatars[0] ?? '';
-    } catch { /* ingen ikon-vælger */ }
+    } catch {}
   },
 
   methods: {
@@ -38,45 +37,19 @@ export const RegisterPage = {
       this.saving = true;
 
       try {
-        // Intet ikon valgt (API'ens liste kunne ikke hentes) -> udelad feltet
         const { avatar, ...rest } = this.form;
         const player = await api.registerPlayer(avatar ? { ...rest, avatar } : rest);
-        // Log den nye spiller ind med det samme. Fejler det, er kontoen stadig
-        // oprettet - så kan spilleren bare logge ind manuelt bagefter.
         try {
           setSession(await api.login(this.form.username, this.form.password));
-        } catch { /* ignoreres */ }
+        } catch {}
 
-        // Videre til den nye profil, fx /Magictouch
         window.location.href = '/' + encodeURIComponent(player.username);
       } catch (e) {
-        this.handleError(e);
+        const result = toFormErrors(e, ['username', 'email', 'password', 'truckname']);
+        this.errors = result.errors;
+        this.error = result.error;
       } finally {
         this.saving = false;
-      }
-    },
-
-    // Oversætter API-fejl til beskeder i formularen
-    handleError(e) {
-      const data = e.data;
-
-      if (e.status === 0) {
-        this.error = "Kunne ikke kontakte API'en";
-      }
-      // 400 fra [ApiController]-validering: { errors: { Username: ["..."] } }
-      else if (data?.errors) {
-        const fields = ['username', 'email', 'password', 'truckname'];
-        for (const [key, messages] of Object.entries(data.errors)) {
-          const field = key.toLowerCase().replace(/^\$\.?/, '');
-          if (fields.includes(field)) this.errors[field] = messages[0];
-          else this.error = messages[0];
-        }
-      }
-      // 409 / 400 med en tekstbesked, fx "Brugernavnet er allerede taget"
-      else if (typeof data === 'string' && data.length > 0) {
-        this.error = data;
-      } else {
-        this.error = 'Noget gik galt. Prøv igen.';
       }
     },
   },
