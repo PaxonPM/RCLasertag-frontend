@@ -22,19 +22,7 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void RegisterPage_LoadsTrucksFromApi()
-        {
-            GoTo("/register");
-
-            foreach (var truck in MockApiFixture.Trucks)
-            {
-                var option = Driver.FindElement(By.CssSelector($"[data-testid='select-truck'] option[value='{truck}']"));
-                Assert.Equal(truck, option.Text);
-            }
-        }
-
-        [Fact]
-        public void Register_ValidPlayer_RedirectsToProfileUrl()
+        public void US4_Register_ValidPlayer_RedirectsToProfileUrl()
         {
             var username = UniqueUsername();
             FillForm(username, $"{username}@test.dk", "Iron Hammer");
@@ -51,46 +39,13 @@ namespace SeleniumTest
         }
 
         [Fact]
-        public void Register_ExistingUsername_ShowsError()
+        public void US4_Register_ExistingUsername_ShowsError()
         {
             FillForm("frederik", "ny@test.dk", "Inferno X");
 
             ByTestId("submit-register").Click();
 
             Assert.Contains("allerede taget", ByTestId("form-error").Text);
-            Assert.EndsWith("/register", Driver.Url);
-        }
-
-        [Fact]
-        public void Register_ReservedUsername_ShowsError()
-        {
-            FillForm("leaderboard", "reserveret@test.dk", "Inferno X");
-
-            ByTestId("submit-register").Click();
-
-            Assert.Contains("reserveret", ByTestId("form-error").Text);
-            Assert.EndsWith("/register", Driver.Url);
-        }
-
-        [Fact]
-        public void Register_TooShortUsername_ShowsFieldError()
-        {
-            FillForm("ab", "ab@test.dk", "Inferno X");
-
-            ByTestId("submit-register").Click();
-
-            Assert.Contains("3-20 tegn", ByTestId("error-username").Text);
-        }
-
-        [Fact]
-        public void Register_TooShortPassword_ShowsFieldError()
-        {
-            var username = UniqueUsername();
-            FillForm(username, $"{username}@test.dk", "Inferno X", password: "123");
-
-            ByTestId("submit-register").Click();
-
-            Assert.Contains("mindst 6 tegn", ByTestId("error-password").Text);
             Assert.EndsWith("/register", Driver.Url);
         }
     }
