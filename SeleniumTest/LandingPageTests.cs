@@ -50,8 +50,6 @@ namespace SeleniumTest
             Assert.EndsWith("/register", Driver.Url);
         }
 
-        // Før US5/US6 måtte forsiden ikke have login/logout. Nu skal en
-        // ikke-indlogget bruger kunne finde LOG IND, men ikke LOG UD.
         [Fact]
         public void LandingPage_LoggedOut_ShowsLoginButNotLogout()
         {

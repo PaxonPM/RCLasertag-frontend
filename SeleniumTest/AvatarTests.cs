@@ -2,7 +2,7 @@ using OpenQA.Selenium;
 
 namespace SeleniumTest
 {
-    // US18: vælg et profilikon blandt 8 faste ikoner (som profilbillederne på Netflix) - ingen upload
+    // US18
     [Collection("Frontend")]
     public class AvatarTests : FrontendTestBase
     {
@@ -151,8 +151,7 @@ namespace SeleniumTest
             Assert.All(rows, row => Assert.Single(row.FindElements(By.CssSelector("[data-avatar]"))));
         }
 
-        // FindElement venter kun på at elementet findes - ikke på at ikonet er skiftet.
-        // Derfor poller vi (maks. 5 sek.) indtil API-kaldet er færdigt og profilen er opdateret.
+        // FindElement venter ikke på at ikonet er skiftet, så vi poller i op til 5 sek.
         private string WaitForProfileAvatar(string expected)
         {
             var deadline = DateTime.UtcNow.AddSeconds(5);

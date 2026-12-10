@@ -5,10 +5,7 @@ using System.Text.Json;
 
 namespace SeleniumTest
 {
-    /// <summary>
-    /// Lille fake-API der kører inde i testprocessen, så Selenium-testene
-    /// ikke afhænger af at RCLasertag-api kører. Svarer ligesom den rigtige API.
-    /// </summary>
+    // Fake-API så testene ikke kræver at RCLasertag-api kører
     public class MockApiFixture : IDisposable
     {
         public static readonly string[] Trucks = ["Inferno X", "Dust Devil", "Iron Hammer", "Sand Viper"];
@@ -27,7 +24,6 @@ namespace SeleniumTest
         // Samme som seed-spillerne i den rigtige API
         public const string SeedPassword = "torque123";
 
-        /// <summary>Password for spillere oprettet med CreatePlayer.</summary>
         public const string DefaultPassword = SeedPassword;
 
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -45,7 +41,6 @@ namespace SeleniumTest
         private readonly Dictionary<string, string> _tokens = new();
         
 
-        /// <summary>Fx http://localhost:51234/api</summary>
         public string BaseUrl { get; }
 
         public MockApiFixture()
@@ -275,10 +270,7 @@ namespace SeleniumTest
             }
         }
 
-        /// <summary>
-        /// Simulerer at Pi 1 har sendt en ny tilstand for den nyeste kamp.
-        /// Status: Waiting / Countdown / Playing / Finished.
-        /// </summary>
+        // Simulerer at Pi 1 sender en ny tilstand for den nyeste kamp
         public void SimulatePiState(string status, int hp1, int hp2, string? winner = null)
         {
             lock (_lock)
@@ -316,8 +308,6 @@ namespace SeleniumTest
             });
         }
 
-        // Samme regler som PUT api/players/{username}/avatar i den rigtige API:
-        // 401 uden login, 403 på andres profil, 400 for et ikon uden for de 8
         private void HandleSetAvatar(HttpListenerRequest request, HttpListenerResponse response, string path)
         {
             using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
@@ -426,7 +416,6 @@ namespace SeleniumTest
             }
         }
 
-        /// <summary>Opretter en spiller direkte i mock-API'en, så en test kan ændre den uden at påvirke andre tests.</summary>
         public void CreatePlayer(string username, string password = DefaultPassword)
         {
             lock (_lock)

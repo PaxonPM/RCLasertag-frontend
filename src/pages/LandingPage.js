@@ -15,17 +15,14 @@ export const LandingPage = {
   },
 
   async mounted() {
-    // Hentes for sig, så en fejl her ikke skjuler spillertallene (og omvendt)
     this.loadJoke();
 
     try {
       const players = await api.getPlayers();
       this.playerCount = players.length;
       this.totalHits = players.reduce((sum, p) => sum + p.hitsLanded, 0);
-      this.recentPilots = players.slice(-4); // de 4 nyeste piloter
-    } catch {
-      // Landing page virker også uden API - tallene bliver bare ikke vist
-    }
+      this.recentPilots = players.slice(-4);
+    } catch {}
   },
 
   methods: {
@@ -36,9 +33,7 @@ export const LandingPage = {
       try {
         const { joke } = await api.getJoke();
         this.joke = joke;
-      } catch {
-        // Ingen joke - forsiden vises bare uden
-      }
+      } catch {}
     },
   },
 
