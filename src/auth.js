@@ -9,9 +9,9 @@ export function getSession() {
   }
 }
 
-export function setSession({ token, username, email }) {
+export function setSession({ token, username, email, isAdmin }) {
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ token, username, email }));
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ token, username, email, isAdmin: !!isAdmin }));
   } catch {}
 }
 
@@ -24,4 +24,10 @@ export function clearSession() {
 export function isMe(username) {
   const session = getSession();
   return !!session && !!username && session.username.toLowerCase() === username.toLowerCase();
+}
+
+// Er den indloggede spiller administrator? Bruges kun til at vise knapper -
+// det er API'et der afgør, om et kald er tilladt.
+export function isAdmin() {
+  return !!getSession()?.isAdmin;
 }
