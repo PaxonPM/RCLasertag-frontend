@@ -106,7 +106,7 @@ export const ProfilePage = {
       this.passwordSuccess = '';
 
       if (this.passwordForm.newPassword !== this.passwordForm.confirmPassword) {
-        this.passwordErrors = { confirmpassword: 'De to passwords er ikke ens' };
+        this.passwordErrors = { confirmpassword: 'De to adgangskoder er ikke ens' };
         return;
       }
 
@@ -119,7 +119,7 @@ export const ProfilePage = {
           this.passwordForm.newPassword,
         );
         this.passwordForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
-        this.passwordSuccess = 'Passwordet er ændret';
+        this.passwordSuccess = 'Adgangskoden er ændret';
       } catch (e) {
         const result = toFormErrors(e, ['currentpassword', 'newpassword']);
         this.passwordErrors = result.errors;
@@ -190,7 +190,7 @@ export const ProfilePage = {
       <p v-if="state === 'loading'" class="muted">Indlæser...</p>
 
       <template v-if="state === 'found'">
-        <p class="eyebrow">PILOT PROFILE <span v-if="isOwnProfile" class="badge" data-testid="profile-own-badge">DIN PROFIL</span></p>
+        <p class="eyebrow">SPILLERPROFIL <span v-if="isOwnProfile" class="badge" data-testid="profile-own-badge">DIN PROFIL</span></p>
         <div class="profile-head">
           <Avatar :id="player.avatar" size="xl" data-testid="profile-avatar" />
           <div class="profile-head-text">
@@ -217,7 +217,7 @@ export const ProfilePage = {
             <small class="muted">Din profil bliver: {{ origin }}/{{ usernameForm.newUsername || 'brugernavn' }}</small>
             <span class="error" v-if="usernameErrors.newusername" data-testid="error-new-username">{{ usernameErrors.newusername }}</span>
 
-            <label for="username-current-password">Nuværende password</label>
+            <label for="username-current-password">Nuværende adgangskode</label>
             <input id="username-current-password" v-model="usernameForm.currentPassword" type="password" autocomplete="current-password" data-testid="input-username-current-password" />
             <span class="error" v-if="usernameErrors.currentpassword">{{ usernameErrors.currentpassword }}</span>
 
@@ -227,21 +227,21 @@ export const ProfilePage = {
           </form>
 
           <form @submit.prevent="changePassword" class="form-card" data-testid="password-form">
-            <h3>Skift password</h3>
-            <label for="password-current">Nuværende password</label>
+            <h3>Skift adgangskode</h3>
+            <label for="password-current">Nuværende adgangskode</label>
             <input id="password-current" v-model="passwordForm.currentPassword" type="password" autocomplete="current-password" data-testid="input-current-password" />
             <span class="error" v-if="passwordErrors.currentpassword">{{ passwordErrors.currentpassword }}</span>
 
-            <label for="password-new">Nyt password</label>
+            <label for="password-new">Ny adgangskode</label>
             <input id="password-new" v-model="passwordForm.newPassword" type="password" autocomplete="new-password" data-testid="input-new-password" />
             <small class="muted">Mindst 6 tegn</small>
             <span class="error" v-if="passwordErrors.newpassword" data-testid="error-new-password">{{ passwordErrors.newpassword }}</span>
 
-            <label for="password-confirm">Gentag nyt password</label>
+            <label for="password-confirm">Gentag ny adgangskode</label>
             <input id="password-confirm" v-model="passwordForm.confirmPassword" type="password" autocomplete="new-password" data-testid="input-confirm-password" />
             <span class="error" v-if="passwordErrors.confirmpassword" data-testid="error-confirm-password">{{ passwordErrors.confirmpassword }}</span>
 
-            <button type="submit" class="btn btn-primary" :disabled="savingPassword" data-testid="submit-password">GEM PASSWORD</button>
+            <button type="submit" class="btn btn-primary" :disabled="savingPassword" data-testid="submit-password">GEM ADGANGSKODE</button>
             <p v-if="passwordError" class="error" data-testid="password-error">{{ passwordError }}</p>
             <p v-if="passwordSuccess" class="success" data-testid="password-success">{{ passwordSuccess }}</p>
           </form>
@@ -279,7 +279,7 @@ export const ProfilePage = {
           </button>
           <template v-else>
             <p data-testid="remove-confirm-text">
-              <b>Er du sikker?</b> {{ player.username }} bliver fjernet fra leaderboardet og kan ikke logge ind igen.
+              <b>Er du sikker?</b> {{ player.username }} bliver fjernet fra ranglisten og kan ikke logge ind igen.
             </p>
             <div class="actions compact">
               <button type="button" class="btn btn-danger btn-sm" :disabled="removing" @click="removeUser" data-testid="confirm-remove-user">

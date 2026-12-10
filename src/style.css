@@ -126,6 +126,7 @@ main.container { padding-top: 56px; padding-bottom: 80px; }
 .form-card h3 { margin-top: 0; }
 label { display: block; font-weight: 600; margin-top: 16px; }
 input, select { width: 100%; padding: 11px; margin-top: 6px; border: 1px solid #c9a98a; border-radius: 6px; font: inherit; background: #fffaf4; }
+form small { display: block; margin-top: 6px; }
 form .btn { margin-top: 24px; }
 
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }

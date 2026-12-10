@@ -56,8 +56,8 @@ export const RegisterPage = {
 
   template: `
     <section class="narrow">
-      <p class="eyebrow">JOIN THE ARENA</p>
-      <h1 class="display small">CREATE <span class="orange">PILOT</span></h1>
+      <p class="eyebrow">KOM MED I ARENAEN</p>
+      <h1 class="display small">OPRET <span class="orange">SPILLER</span></h1>
 
       <form @submit.prevent="register" class="form-card" data-testid="register-form">
         <label for="username">Brugernavn</label>

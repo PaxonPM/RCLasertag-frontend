@@ -36,7 +36,7 @@ export const MatchCreatePage = {
 
   template: `
     <section class="narrow">
-      <p class="eyebrow">ENTER THE ARENA</p>
+      <p class="eyebrow">IND I ARENAEN</p>
       <h1 class="display small">START <span class="orange">KAMP</span></h1>
 
       <form @submit.prevent="createMatch" class="form-card" data-testid="match-form">

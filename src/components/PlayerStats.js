@@ -18,7 +18,7 @@ export const PlayerStats = {
   methods: { formatNumber },
   template: `
     <div class="stats">
-      <div v-if="detailed" class="stat"><b data-testid="profile-score">{{ formatNumber(stats.score) }}</b>Score</div>
+      <div v-if="detailed" class="stat"><b data-testid="profile-score">{{ formatNumber(stats.score) }}</b>Point</div>
       <div class="stat"><b data-testid="stat-matches">{{ formatNumber(stats.matchesPlayed) }}</b>Kampe</div>
       <div class="stat"><b data-testid="stat-winrate">{{ Math.round(stats.winRate) }}%</b>Sejrsprocent</div>
       <div class="stat"><b data-testid="stat-winloss">{{ formatNumber(stats.wins) }} / {{ formatNumber(stats.losses) }}</b>Sejre / nederlag</div>

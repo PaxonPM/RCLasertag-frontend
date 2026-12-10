@@ -34,13 +34,13 @@ export const NavBar = {
             <circle cx="20" cy="20" r="7" fill="none" stroke="#f3e3d1" stroke-width="2"/>
             <path d="M20 9v6M20 25v6M9 20h6M25 20h6" stroke="#f3e3d1" stroke-width="2"/>
           </svg>
-          <span>TORQUE<span class="orange-text">WARS</span></span>
+          <span>RC<span class="orange-text">LaserTag</span></span>
         </a>
 
         <nav class="links">
-          <a href="/" :class="{ active: page === 'landing' }">HOME</a>
+          <a href="/" :class="{ active: page === 'landing' }">FORSIDE</a>
           <a href="/leaderboard" :class="{ active: page === 'leaderboard' }"
-             :aria-current="page === 'leaderboard' ? 'page' : null" data-testid="nav-leaderboard">LEADERBOARD</a>
+             :aria-current="page === 'leaderboard' ? 'page' : null" data-testid="nav-leaderboard">RANGLISTE</a>
           <a href="/match" :class="{ active: page === 'matchCreate' || page === 'matchLive' }" data-testid="nav-match">KAMP</a>
           <a v-if="session" :href="'/' + session.username" :class="{ active: onOwnProfile }" data-testid="nav-profile">MIN PROFIL</a>
         </nav>
@@ -50,7 +50,7 @@ export const NavBar = {
         </div>
         <div class="nav-actions" v-else>
           <a href="/login" class="btn btn-outline-light btn-sm" data-testid="nav-login">LOG IND</a>
-          <a href="/register" class="btn btn-primary btn-sm" data-testid="nav-register">REGISTER</a>
+          <a href="/register" class="btn btn-primary btn-sm" data-testid="nav-register">OPRET SPILLER</a>
         </div>
       </div>
     </header>

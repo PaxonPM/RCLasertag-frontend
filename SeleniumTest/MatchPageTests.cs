@@ -72,7 +72,7 @@ namespace SeleniumTest
 
             WaitUntil(() => ByTestId("match-status").Text.Contains("VANDT"));
             Assert.Contains("dustqueen", ByTestId("match-status").Text);
-            Assert.Contains("WINNER", ByTestId("player-right").Text);
+            Assert.Contains("VINDER", ByTestId("player-right").Text);
         }
 
         [Fact]

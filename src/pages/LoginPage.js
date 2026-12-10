@@ -43,8 +43,8 @@ export const LoginPage = {
 
   template: `
     <section class="narrow">
-      <p class="eyebrow">WELCOME BACK</p>
-      <h1 class="display small">PILOT <span class="orange">LOGIN</span></h1>
+      <p class="eyebrow">VELKOMMEN TILBAGE</p>
+      <h1 class="display small">LOG <span class="orange">IND</span></h1>
 
       <p v-if="expired" class="error" role="alert" data-testid="login-expired">Dit login er udløbet. Log ind igen.</p>
 

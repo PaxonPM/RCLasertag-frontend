@@ -34,7 +34,7 @@ namespace SeleniumTest
         {
             LoginAsFrederik();
 
-            Assert.Equal("1,824", ByTestId("profile-score").Text); // 14 * 100 + 212 * 2
+            Assert.Equal("1.824", ByTestId("profile-score").Text); // 14 * 100 + 212 * 2
             Assert.Equal("14 / 6", ByTestId("stat-winloss").Text);
         }
     }
