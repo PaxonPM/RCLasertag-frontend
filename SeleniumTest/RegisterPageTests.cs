@@ -62,6 +62,17 @@ namespace SeleniumTest
         }
 
         [Fact]
+        public void Register_ReservedUsername_ShowsError()
+        {
+            FillForm("leaderboard", "reserveret@test.dk", "Inferno X");
+
+            ByTestId("submit-register").Click();
+
+            Assert.Contains("reserveret", ByTestId("form-error").Text);
+            Assert.EndsWith("/register", Driver.Url);
+        }
+
+        [Fact]
         public void Register_TooShortUsername_ShowsFieldError()
         {
             FillForm("ab", "ab@test.dk", "Inferno X");

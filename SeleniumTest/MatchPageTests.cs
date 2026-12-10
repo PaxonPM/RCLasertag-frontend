@@ -116,6 +116,21 @@ namespace SeleniumTest
         }
 
         [Fact]
+        public void MatchPage_NewMatchCreated_ShowsOldMatchAsReplaced()
+        {
+            CreateMatch("frederik", "dustqueen");
+            WaitUntil(() => Driver.Url.Contains("/match/"));
+            ByTestId("player-left");
+            var oldMatch = new Uri(Driver.Url).AbsolutePath;
+
+            CreateMatch("dustqueen", "frederik");
+            WaitUntil(() => Driver.Url.Contains("/match/"));
+            GoTo(oldMatch);
+
+            Assert.Contains("erstattet", ByTestId("match-status").Text);
+        }
+
+        [Fact]
         public void MatchUrl_Unknown_ShowsNotFound()
         {
             GoTo("/match/9999");
