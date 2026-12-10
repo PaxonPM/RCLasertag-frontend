@@ -20,9 +20,7 @@ export const NavBar = {
       clearSession();
       try {
         await api.logout(token);
-      } catch {
-        // Lokalt er man logget ud uanset hvad API'en svarer
-      }
+      } catch {}
       window.location.href = '/';
     },
   },

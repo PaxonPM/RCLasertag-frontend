@@ -1,14 +1,12 @@
 import { getAvatar } from '../avatars.js';
 import { Avatar } from './Avatar.js';
 
-// "Vælg dit ikon" - et gitter med de faste ikoner, ligesom profilvalget på Netflix.
-// Bruges med v-model: <AvatarPicker v-model="form.avatar" :avatars="avatars" />
 export const AvatarPicker = {
   components: { Avatar },
 
   props: {
     modelValue: { type: String, default: '' },
-    avatars: { type: Array, required: true }, // id'er fra GET /api/avatars
+    avatars: { type: Array, required: true },
     disabled: { type: Boolean, default: false },
   },
 
