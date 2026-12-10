@@ -20,21 +20,19 @@ export function setSession({ token, username, email, isAdmin }) {
   }
 }
 
-export function setSession({ token, username, email, isAdmin }) {
+export function clearSession() {
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ token, username, email, isAdmin: !!isAdmin }));
+    localStorage.removeItem(SESSION_KEY);
   } catch {
-    // localStorage kan være slået fra - så varer login kun til siden skiftes
+    // ignoreres
   }
 }
-   
 
 // Er det den indloggede spillers egen profil? Brugernavne er case-insensitive.
 export function isMe(username) {
   const session = getSession();
   return !!session && !!username && session.username.toLowerCase() === username.toLowerCase();
 }
-
 
 // Er den indloggede spiller administrator? Bruges kun til at vise knapper -
 // det er API'et der afgør, om et kald er tilladt.
