@@ -88,7 +88,7 @@ namespace SeleniumTest
             // CORS - frontenden kører på en anden port
             response.AddHeader("Access-Control-Allow-Origin", "*");
             response.AddHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-            response.AddHeader("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
+            response.AddHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
 
             try
             {
@@ -120,6 +120,10 @@ namespace SeleniumTest
                 {
                     var username = Uri.UnescapeDataString(path["/api/players/".Length..^"/password".Length]);
                     HandleChangePassword(username, request, response);
+                }
+                else if (method == "DELETE" && path.StartsWith("/api/players/"))
+                {
+                    HandleRemovePlayer(Uri.UnescapeDataString(path["/api/players/".Length..]), request, response);
                 }
                 else if (method == "GET" && path == "/api/jokes")
                 {
@@ -304,7 +308,8 @@ namespace SeleniumTest
             {
                 Token = token,
                 player.Username,
-                player.Email
+                player.Email,
+                player.IsAdmin
             });
         }
 
@@ -422,6 +427,57 @@ namespace SeleniumTest
                 _players.Add(new MockPlayer(username, $"{username.ToLower()}@test.dk", password, "Sand Viper", 0, 0, 0, Avatars[0]));
         }
 
+        /// <summary>Opretter en administrator direkte i mock-API'en (som RubberDuck i den rigtige API).</summary>
+        public void CreateAdmin(string username, string password = DefaultPassword)
+        {
+            lock (_lock)
+                _players.Add(new MockPlayer(username, $"{username.ToLower()}@test.dk", password, "Sand Viper", 0, 0, 0, Avatars[0]) { IsAdmin = true });
+        }
+
+        // Samme regler som DELETE api/players/{username} i den rigtige API:
+        // 401 uden login, 403 hvis man ikke er administrator, 404 ukendt spiller,
+        // 400 hvis målet er en administrator. Fjernede spillere mister også deres logins.
+        private void HandleRemovePlayer(string username, HttpListenerRequest request, HttpListenerResponse response)
+        {
+            var header = request.Headers["Authorization"] ?? "";
+            var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header["Bearer ".Length..].Trim() : "";
+
+            lock (_lock)
+            {
+                if (!_tokens.TryGetValue(token, out var loggedInAs))
+                {
+                    WriteText(response, 401, "Du skal være logget ind");
+                    return;
+                }
+
+                var caller = FindPlayer(loggedInAs);
+                if (caller == null || !caller.IsAdmin)
+                {
+                    WriteText(response, 403, "Kun administratorer kan fjerne brugere");
+                    return;
+                }
+
+                var target = FindPlayer(username);
+                if (target == null)
+                {
+                    response.StatusCode = 404;
+                    return;
+                }
+
+                if (target.IsAdmin)
+                {
+                    WriteText(response, 400, "En administrator kan ikke fjernes");
+                    return;
+                }
+
+                _players.Remove(target);
+                foreach (var staleToken in _tokens.Where(t => t.Value.Equals(target.Username, StringComparison.OrdinalIgnoreCase)).Select(t => t.Key).ToList())
+                    _tokens.Remove(staleToken);
+
+                response.StatusCode = 204;
+            }
+        }
+
         private static T? ReadBody<T>(HttpListenerRequest request)
         {
             using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
@@ -488,6 +544,9 @@ namespace SeleniumTest
 
         private record MockPlayer(string Username, string Email, string Password, string TruckName, int Wins, int Losses, int HitsLanded, string Avatar)
         {
+            // Sættes kun af CreateAdmin - præcis som i den rigtige API, hvor klienten ikke kan gøre sig selv til admin
+            public bool IsAdmin { get; init; }
+
             public object ToProfile()
             {
                 var matches = Wins + Losses;

@@ -68,6 +68,12 @@ export const api = {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ avatar }),
     }),
+  // Administrator fjerner en spiller. 204 ved succes, 401 uden login, 403 hvis man ikke er administrator
+  removePlayer: (username, token) =>
+    request(`/players/${encodeURIComponent(username)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
   logout: (token) =>
     request('/auth/logout', {
       method: 'POST',
