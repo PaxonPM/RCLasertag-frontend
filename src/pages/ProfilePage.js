@@ -275,9 +275,30 @@ export const ProfilePage = {
           <!-- Egen profil: alt. Andre: kun sejre/nederlag, kampe og sejrsprocent -->
           <PlayerStats :stats="player" :mode="isOwnProfile ? 'detailed' : 'public'" />
           <p v-if="player.matchesPlayed === 0" class="muted">Ingen kampe spillet endnu.</p>
-          <p v-if="isOwnProfile" class="muted">Kun du kan se den detaljerede statistik.</p>
-          </div>
-          <div class="form-card" v-if="canRemoveUser" data-testid="admin-panel">
+                    <p v-if="isOwnProfile" class="muted">Kun du kan se den detaljerede statistik.</p>
+        </div>
+
+        <div class="form-card" v-if="canRemoveUser" data-testid="admin-panel">
+          <h3>Administrator</h3>
+          <button v-if="!confirmingRemove" type="button" class="btn btn-danger btn-sm" @click="confirmingRemove = true" data-testid="remove-user">
+            FJERN BRUGER
+          </button>
+          <template v-else>
+            <p data-testid="remove-confirm-text">
+              <b>Er du sikker?</b> {{ player.username }} bliver fjernet fra leaderboardet og kan ikke logge ind igen.
+            </p>
+            <div class="actions compact">
+              <button type="button" class="btn btn-danger btn-sm" :disabled="removing" @click="removeUser" data-testid="confirm-remove-user">
+                JA, FJERN {{ player.username }}
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" :disabled="removing" @click="confirmingRemove = false" data-testid="cancel-remove-user">
+                FORTRYD
+              </button>
+            </div>
+          </template>
+          <p v-if="removeError" class="error" role="alert" data-testid="remove-error">{{ removeError }}</p>
+        </div>
+      </template>
           <h3>Administrator</h3>
           <button v-if="!confirmingRemove" type="button" class="btn btn-danger btn-sm" @click="confirmingRemove = true" data-testid="remove-user">
             FJERN BRUGER
