@@ -5,7 +5,7 @@ Forsiden viser nu en tilfældig joke ved hvert besøg. Jokes kommer fra API Ninj
 ## RCLasertag-api
 - **Nyt endpoint `GET /api/jokes`:** svarer `{ "joke": "..." }`, eller `503` hvis API Ninjas ikke kan levere en joke.
 - **`JokeService`:** kalder `https://api.api-ninjas.com/v1/jokes` med headeren `X-Api-Key`.
-- **Nøgle:** står i `appsettings.json` under `ApiNinjas:ApiKey`. Lige nu er det pladsholderen `MOCK_API_KEY`, som skal skiftes ud med en rigtig nøgle.
+- **Nøgle:** `ApiNinjas:ApiKey` sættes som user secret (se API'ens README), så den ikke ender i git.
 - **Tests:** `JokesControllerTests` bruger en fake service, så testene ikke går på nettet.
 - **`RCLasertag-api.http`:** eksempel på `GET /api/jokes`.
 

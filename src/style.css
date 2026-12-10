@@ -165,7 +165,7 @@ form .btn { margin-top: 24px; }
 .hp-bar i.high { background: #4f6b3a; }
 .hp-bar i.mid { background: #e0a030; }
 .hp-bar i.low { background: #b3261e; }
-.badge { display: inline-block; margin: 16px 0 0; padding: 4px 12px; border-radius: 4px; background: #4f6b3a; color: #fff; font-weight: 700; letter-spacing: .1em; font-size: .8rem; }
+.winner-badge { display: inline-block; margin: 16px 0 0; padding: 4px 12px; border-radius: 4px; background: #4f6b3a; color: #fff; font-weight: 700; letter-spacing: .1em; font-size: .8rem; }
 .fighter.left { order: 1; }
 .versus { order: 2; text-align: center; font-size: 2rem; font-weight: 800; color: var(--orange-dark); }
 .fighter.right { order: 3; }

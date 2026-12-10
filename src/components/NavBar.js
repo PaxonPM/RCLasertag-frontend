@@ -1,11 +1,11 @@
 import { api } from '../api.js';
-import { getSession, clearSession, isMe } from '../auth.js';
+import { clearSession, isMe } from '../auth.js';
 
 export const NavBar = {
-  props: { page: String, username: String },
-
-  data() {
-    return { session: getSession() };
+  props: {
+    page: { type: String, required: true },
+    username: { type: String, default: '' },
+    session: { type: Object, default: null },
   },
 
   computed: {

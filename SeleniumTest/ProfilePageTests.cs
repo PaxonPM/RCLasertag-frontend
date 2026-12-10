@@ -72,5 +72,13 @@ namespace SeleniumTest
 
             Assert.Contains("findes ikke", ByTestId("not-found").Text);
         }
+
+        [Fact]
+        public void ProfileUrl_InvalidEncoding_ShowsNotFound()
+        {
+            GoTo("/100%");
+
+            Assert.Contains("findes ikke", ByTestId("not-found").Text);
+        }
     }
 }

@@ -8,6 +8,7 @@ import { AvatarPicker } from '../components/AvatarPicker.js';
 export const ProfilePage = {
   components: { PlayerStats, Avatar, AvatarPicker },
   props: { username: { type: String, required: true } },
+  emits: ['session-changed'],
 
   data() {
     return {
@@ -87,6 +88,7 @@ export const ProfilePage = {
         setSession(this.session);
 
         window.history.replaceState(null, '', '/' + encodeURIComponent(this.player.username));
+        this.$emit('session-changed');
         this.usernameForm.currentPassword = '';
         this.usernameSuccess = 'Brugernavnet er ændret';
       } catch (e) {

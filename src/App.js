@@ -1,5 +1,5 @@
 import { createApp } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
-import { config } from './config.js';
+import { getSession } from './auth.js';
 import { getRoute } from './router.js';
 import { NavBar } from './components/NavBar.js';
 import { LandingPage } from './pages/LandingPage.js';
@@ -18,17 +18,21 @@ createApp({
 
   data() {
     return {
-      appName: config.appName,
       route: getRoute(),
+      session: getSession(),
     };
   },
 
-  mounted() {
-    document.title = this.appName;
+  methods: {
+    // Brugernavnet er skiftet: både URL'en og den gemte session er nye
+    onSessionChanged() {
+      this.route = getRoute();
+      this.session = getSession();
+    },
   },
 
   template: `
-    <NavBar :page="route.page" :username="route.username" />
+    <NavBar :page="route.page" :username="route.username" :session="session" />
     <main class="container">
       <LandingPage v-if="route.page === 'landing'" />
       <RegisterPage v-else-if="route.page === 'register'" />
@@ -36,7 +40,7 @@ createApp({
       <LeaderboardPage v-else-if="route.page === 'leaderboard'" />
       <MatchCreatePage v-else-if="route.page === 'matchCreate'" />
       <MatchPage v-else-if="route.page === 'matchLive'" :match-id="route.matchId" />
-      <ProfilePage v-else :username="route.username" />
+      <ProfilePage v-else :username="route.username" @session-changed="onSessionChanged" />
     </main>
   `,
 }).mount('#app');

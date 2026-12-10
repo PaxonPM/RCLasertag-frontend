@@ -8,6 +8,7 @@ Vue 3 (ES-moduler via CDN) frontend til TorqueWars. Henter data fra RCLasertag-a
 | `/` | Landing page |
 | `/register` | Opret spiller |
 | `/login` | Log ind (seed-spillere i API'en har adgangskoden `torque123`) |
+| `/leaderboard` | Rangliste, sorteret efter sejre |
 | `/match` | Opret kamp: dit brugernavn + modstanderens (`/match?from=navn` udfylder dit) |
 | `/match/{id}` | Live kamp: inviterende spiller til venstre, inviteret til højre, HP opdateres hvert 0,5 sek. |
 | `/{brugernavn}` | Spillerprofil, fx `/magictouch`. På din egen profil skifter "Kontoindstillinger" brugernavn/password (kræver nuværende password) |
@@ -22,7 +23,7 @@ src/
   auth.js             Den indloggede spiller (token i localStorage)
   router.js           URL -> side
   utils.js            Formatering
-  components/         NavBar (inkl. log ind/ud), TruckIllustration, Avatar, AvatarPicker, ReadyButtons
+  components/         NavBar (inkl. log ind/ud), TruckIllustration, Avatar, AvatarPicker, PlayerStats
   pages/              LandingPage, RegisterPage, LoginPage, ProfilePage, LeaderboardPage,
                       MatchCreatePage, MatchPage
 tools/spa-server.py   Webserver med fallback til index.html
@@ -40,8 +41,8 @@ SeleniumTest/         xUnit + Selenium end-to-end tests
    Eller med VS Code Live Server (`.vscode/settings.json` sørger for fallback).
 
 Forsiden viser en tilfældig joke (US14). Den hentes fra `GET /api/jokes` i RCLasertag-api,
-som kalder [API Ninjas](https://api-ninjas.com/api/jokes). Nøglen sættes i API'ens
-`appsettings.json` under `ApiNinjas:ApiKey` (står til `MOCK_API_KEY` indtil en rigtig nøgle er indsat).
+som kalder [API Ninjas](https://api-ninjas.com/api/jokes). Nøglen sættes som user secret i API'en
+(se README i RCLasertag-api) og må ikke skrives i `appsettings.json`, da den så ender i git.
 Uden gyldig nøgle vises forsiden bare uden joke.
 
 En almindelig statisk server (fx `python -m http.server`) virker ikke til profil-URL'er,

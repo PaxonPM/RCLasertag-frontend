@@ -30,30 +30,33 @@ export const MatchPage = {
     },
   },
 
-  async mounted() {
-    await this.load();
-    if (this.state === 'found' && !this.isOver) {
-      this.timer = setInterval(this.load, POLL_MS);
-    }
+  mounted() {
+    this.poll();
   },
 
   unmounted() {
-    clearInterval(this.timer);
+    clearTimeout(this.timer);
   },
 
   methods: {
+    // Venter på svaret før næste kald, så et forsinket svar ikke kan overskrive et nyere
+    async poll() {
+      await this.load();
+      if (this.state === 'found' && !this.isOver) {
+        this.timer = setTimeout(this.poll, POLL_MS);
+      }
+    },
+
     async load() {
       try {
         this.match = await api.getMatch(this.matchId);
         this.state = 'found';
         this.connectionLost = false;
-        if (this.isOver) clearInterval(this.timer);
       } catch (e) {
         if (this.state === 'found') {
           this.connectionLost = true;
         } else {
           this.state = e.status === 404 ? 'notFound' : 'error';
-          clearInterval(this.timer);
         }
       }
     },
@@ -98,7 +101,7 @@ export const MatchPage = {
             <p class="fighter-hp" data-testid="fighter-hp">{{ player.hp }}<span> / {{ match.maxHp }} HP</span></p>
             <div class="hp-bar"><i :class="hpClass(player.hp)" :style="{ width: hpPercent(player.hp) + '%' }"></i></div>
 
-            <p v-if="isWinner(player)" class="badge" data-testid="winner-badge">WINNER</p>
+            <p v-if="isWinner(player)" class="winner-badge" data-testid="winner-badge">WINNER</p>
           </div>
 
           <div class="versus">VS</div>

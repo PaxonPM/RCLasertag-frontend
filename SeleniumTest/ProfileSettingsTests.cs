@@ -90,6 +90,18 @@ namespace SeleniumTest
         }
 
         [Fact]
+        public void ChangeUsername_Valid_UpdatesProfileLinkInNavBar()
+        {
+            CreatePlayerAndOpenSettings();
+            var newUsername = "Renamed" + Guid.NewGuid().ToString("N")[..6];
+
+            ChangeUsername(newUsername, MockApiFixture.DefaultPassword);
+            ByTestId("username-success"); // vent på at navnet er skiftet
+
+            Assert.EndsWith("/" + newUsername, ByTestId("nav-profile").GetDomProperty("href"));
+        }
+
+        [Fact]
         public void ChangeUsername_WrongPassword_ShowsError()
         {
             var username = CreatePlayerAndOpenSettings();

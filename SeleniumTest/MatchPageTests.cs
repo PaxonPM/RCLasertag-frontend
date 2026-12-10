@@ -84,6 +84,38 @@ namespace SeleniumTest
         }
 
         [Fact]
+        public void MatchPage_DelayedResponse_DoesNotOverwriteFinishedMatch()
+        {
+            CreateMatch("frederik", "dustqueen");
+            WaitUntil(() => Driver.Url.Contains("/match/"));
+            ByTestId("player-left");
+            _api.SimulatePiState("Playing", 7, 4);
+
+            // Hold det næste svar tilbage, så det kommer frem efter at kampen er slut
+            var js = (IJavaScriptExecutor)Driver;
+            js.ExecuteScript("""
+                const originalFetch = window.fetch;
+                window.fetch = async (...args) => {
+                    const response = await originalFetch(...args);
+                    if (!window.responseHeld) {
+                        window.responseHeld = true;
+                        await new Promise(resolve => setTimeout(resolve, 1500));
+                        window.responseReleased = true;
+                    }
+                    return response;
+                };
+                """);
+            WaitUntil(() => (bool)js.ExecuteScript("return window.responseHeld === true;")!);
+
+            _api.SimulatePiState("Finished", 0, 3, "dustqueen");
+
+            WaitUntil(() => (bool)js.ExecuteScript("return window.responseReleased === true;")!);
+            WaitUntil(() => ByTestId("match-status").Text.Contains("VANDT"));
+            Thread.Sleep(300); // giv et forsinket svar tid til at blive vist
+            Assert.Contains("VANDT", ByTestId("match-status").Text);
+        }
+
+        [Fact]
         public void MatchUrl_Unknown_ShowsNotFound()
         {
             GoTo("/match/9999");
