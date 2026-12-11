@@ -1,0 +1,86 @@
+using OpenQA.Selenium;
+
+namespace SeleniumTest
+{
+    // US29: som administrator kan jeg nulstille ranglisten, så alles point bliver 0
+    [Collection("Frontend")]
+    public class AdminResetLeaderboardTests : FrontendTestBase
+    {
+        private readonly MockApiFixture _api;
+
+        public AdminResetLeaderboardTests(MockApiFixture api) : base(api)
+        {
+            _api = api;
+        }
+
+        private void Login(string username, string password = MockApiFixture.DefaultPassword)
+        {
+            GoTo("/login");
+            ByTestId("input-login-username").SendKeys(username);
+            ByTestId("input-login-password").SendKeys(password);
+            ByTestId("submit-login").Click();
+            ByTestId("profile-own-badge"); // vent på egen profil
+        }
+
+        private bool HasResetButton() => ExistsNow(By.CssSelector("[data-testid='reset-leaderboard']"));
+
+        [Fact]
+        public void US29_RegularPlayer_HasNoResetButton()
+        {
+            Login("frederik", MockApiFixture.SeedPassword);
+
+            GoTo("/leaderboard");
+            ByTestId("leaderboard-table");
+
+            Assert.False(HasResetButton());
+        }
+
+        [Fact]
+        public void US29_NotLoggedIn_HasNoResetButton()
+        {
+            GoTo("/leaderboard");
+            ByTestId("leaderboard-table");
+
+            Assert.False(HasResetButton());
+        }
+
+        [Fact]
+        public void US29_Cancel_KeepsThePoints()
+        {
+            _api.CreateAdmin("AdminCancel");
+            Login("AdminCancel");
+            GoTo("/leaderboard");
+
+            ByTestId("reset-leaderboard").Click();
+            ByTestId("cancel-reset-leaderboard").Click();
+
+            Assert.True(HasResetButton());
+            Assert.Contains("14 / 6", ByTestId("leaderboard-table").Text);
+        }
+
+        // Acceptkriterie: alles point er 0 efter nulstillingen
+        [Fact]
+        public void US29_Reset_SetsEveryonesPointsToZero()
+        {
+            var snapshot = _api.Snapshot(); // mock-API'et deles mellem testene, så pointene skal gendannes bagefter
+            try
+            {
+                _api.CreateAdmin("AdminReset");
+                Login("AdminReset");
+                GoTo("/leaderboard");
+
+                ByTestId("reset-leaderboard").Click();
+                ByTestId("confirm-reset-leaderboard").Click();
+
+                ByTestId("reset-success"); // venter på at ranglisten er hentet igen
+                var rows = Driver.FindElements(By.CssSelector("[data-testid='leaderboard-row']"));
+                Assert.NotEmpty(rows);
+                Assert.All(rows, row => Assert.EndsWith("0 / 0", row.Text));
+            }
+            finally
+            {
+                _api.Restore(snapshot);
+            }
+        }
+    }
+}

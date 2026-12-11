@@ -148,6 +148,10 @@ namespace SeleniumTest
                         WriteJson(response, 200, leaderboard);
                     }
                 }
+                                else if (method == "DELETE" && path == "/api/leaderboard")
+                {
+                    HandleResetLeaderboard(request, response);
+                }
                 else if (method == "GET" && path == "/api/players")
                 {
                     lock (_lock) WriteJson(response, 200, _players.Select(p => p.ToProfile()).ToList());
@@ -515,6 +519,45 @@ namespace SeleniumTest
                 RemoveTokens(target.Username);
 
                 response.StatusCode = 204;
+            }
+        }
+                // Samme regler som DELETE api/leaderboard i den rigtige API: 401 uden login, 403 hvis man ikke er administrator
+        private void HandleResetLeaderboard(HttpListenerRequest request, HttpListenerResponse response)
+        {
+            lock (_lock)
+            {
+                if (!_tokens.TryGetValue(BearerToken(request), out var loggedInAs))
+                {
+                    WriteText(response, 401, "Du skal være logget ind");
+                    return;
+                }
+
+                var caller = FindPlayer(loggedInAs);
+                if (caller == null || !caller.IsAdmin)
+                {
+                    WriteText(response, 403, "Kun administratorer kan nulstille ranglisten");
+                    return;
+                }
+
+                for (var i = 0; i < _players.Count; i++)
+                    _players[i] = _players[i] with { Wins = 0, Losses = 0, HitsLanded = 0 };
+
+                response.StatusCode = 204;
+            }
+        }
+
+        /// <summary>Gemmer spillernes point, så en test kan gendanne dem (mock-API'et deles mellem testene).</summary>
+        public object Snapshot()
+        {
+            lock (_lock) return _players.ToList();
+        }
+
+        public void Restore(object snapshot)
+        {
+            lock (_lock)
+            {
+                _players.Clear();
+                _players.AddRange((List<MockPlayer>)snapshot);
             }
         }
 

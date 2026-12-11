@@ -75,6 +75,12 @@ export const api = {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     }),
+      // Administrator nulstiller alles point. 204 ved succes, 401 uden login, 403 hvis man ikke er administrator
+  resetLeaderboard: (token) =>
+    request('/leaderboard', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
   logout: (token) =>
     request('/auth/logout', {
       method: 'POST',
